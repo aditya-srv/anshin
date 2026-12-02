@@ -1,5 +1,6 @@
 import { listGames } from '../games/registry';
 import { boardPayload } from '../ludo/board';
+import { listTicTacToeVariants } from '../tictactoe/variants';
 
 export interface SidebarHtmlOptions {
   /** Maps a media file name (e.g. `uno.js`) to the URL the page should load it from. */
@@ -19,9 +20,11 @@ export function buildSidebarHtml(opts: SidebarHtmlOptions): string {
   const styleUri = opts.assetUrl('uno.css');
   const ludoStyleUri = opts.assetUrl('ludo.css');
   const bluffStyleUri = opts.assetUrl('bluff.css');
+  const tttStyleUri = opts.assetUrl('tictactoe.css');
   const scriptUri = opts.assetUrl('uno.js');
   const ludoScriptUri = opts.assetUrl('ludo.js');
   const bluffScriptUri = opts.assetUrl('bluff.js');
+  const tttScriptUri = opts.assetUrl('tictactoe.js');
   const clientUri = opts.assetUrl('browser-client.js');
   const boardJson = JSON.stringify(boardPayload()).replace(/</g, '\\u003c');
   const hiddenInBrowser = browser ? ' hidden' : '';
@@ -35,6 +38,7 @@ export function buildSidebarHtml(opts: SidebarHtmlOptions): string {
   <link href="${styleUri}" rel="stylesheet" />
   <link href="${ludoStyleUri}" rel="stylesheet" />
   <link href="${bluffStyleUri}" rel="stylesheet" />
+  <link href="${tttStyleUri}" rel="stylesheet" />
   <title>Anshin</title>
 </head>
 <body class="gui-low${browser ? ' browser-mode' : ''}">
@@ -210,9 +214,23 @@ export function buildSidebarHtml(opts: SidebarHtmlOptions): string {
     </div>
   </section>
 
+  <section id="tictactoeScreen" class="screen hidden">
+    <div class="ttt-header">
+      <div id="tttPlayers" class="ttt-players" role="group" aria-label="Players"></div>
+    </div>
+    <div id="tttBoard" class="ttt-board" role="grid" aria-label="Tic Tac Toe board"></div>
+    <p id="tttTurn" class="ttt-turn" aria-live="polite"></p>
+    <div id="tttScore" class="ttt-score" role="group" aria-label="Score"></div>
+    <div class="row-actions">
+      <button id="tttRestart" type="button" class="hidden">Restart game</button>
+      <button id="tttLeave" type="button" class="secondary">Leave</button>
+    </div>
+  </section>
+
   <script${nonceAttr} id="ludo-board" type="application/json">${boardJson}</script>
   <script${nonceAttr} src="${ludoScriptUri}"></script>
   <script${nonceAttr} src="${bluffScriptUri}"></script>
+  <script${nonceAttr} src="${tttScriptUri}"></script>
   ${browser ? `<script src="${clientUri}"></script>` : ''}
   <script${nonceAttr} src="${scriptUri}"></script>
 </body>
@@ -233,6 +251,8 @@ function hostOptionsHtml(): string {
         body = ludoSettingsHtml();
       } else if (game.id === 'bluff') {
         body = bluffSettingsHtml();
+      } else if (game.id === 'tictactoe') {
+        body = ticTacToeSettingsHtml();
       }
       return `<div id="settings-${game.id}" class="game-settings${hidden}">${body}</div>`;
     })
@@ -292,4 +312,36 @@ function bluffSettingsHtml(): string {
           <option value="next">Next rank</option>
         </select>
       </label>`;
+}
+
+function ticTacToeSettingsHtml(): string {
+  const variants = listTicTacToeVariants();
+  const options = variants
+    .map(
+      (variant, index) =>
+        `<option value="${variant.id}"${index === 0 ? ' selected' : ''} data-summary="${escapeAttr(
+          variant.summary
+        )}">${escapeAttr(variant.title)}</option>`
+    )
+    .join('');
+  const first = variants[0];
+  const summary = first ? escapeHtml(first.summary) : '';
+  return `<p class="game-blurb">Marks on a grid. · 2 players</p>
+      <label class="field">
+        <span>Variant</span>
+        <select id="tttVariantSelect">${options}</select>
+      </label>
+      <p id="tttVariantSummary" class="game-blurb ttt-variant-summary">${summary}</p>`;
+}
+
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

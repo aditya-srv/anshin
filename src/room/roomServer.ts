@@ -3,7 +3,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { DEFAULT_GAME_ID, getGame, roomSeatCap } from '../games/registry';
 import { GameAction, GameModule, GameOptions, PersonalizeContext } from '../games/types';
 import { formatJoinUrls, getLanIPv4s, DEFAULT_ROOM_PORT } from './lan';
-import { ClientMessage, LobbyPlayer, parseClientMessage, ServerMessage } from './protocol';
+import { ClientMessage, LobbyPlayer, MatchScore, parseClientMessage, ServerMessage } from './protocol';
 import {
   appendRoomToken,
   extractRoomTokenFromUrl,
@@ -34,7 +34,7 @@ const RATE_WINDOW_MS = 1000;
 const RATE_MAX_MESSAGES = 20;
 const DEFAULT_HEARTBEAT_MS = 15_000;
 const DEFAULT_RETURN_TO_LOBBY_MS = 4000;
-const DEFAULT_RECONNECT_MS = 20_000;
+const DEFAULT_RECONNECT_MS = 120_000;
 const DEFAULT_TURN_MS = 45_000;
 const CLOSE_UNAUTHORIZED = 4001;
 const CLOSE_CAPACITY = 4002;
@@ -92,6 +92,10 @@ export class RoomServer {
   private readonly alive = new WeakSet<WebSocket>();
   private phase: Phase = 'lobby';
   private selectedGameId = DEFAULT_GAME_ID;
+  private lastStartOptions: GameOptions = {};
+  private matchWins = new Map<string, number>();
+  private matchDraws = 0;
+  private matchGames = 0;
   private active: GameModule | null = null;
   private session: unknown = null;
   private nextId = 1;
@@ -405,6 +409,9 @@ export class RoomServer {
       case 'start':
         this.handleStart(ws, msg.options ?? {});
         break;
+      case 'restart':
+        this.handleRestart(ws);
+        break;
       case 'action':
         this.handleAction(ws, msg.action);
         break;
@@ -597,6 +604,78 @@ export class RoomServer {
       return;
     }
     this.active = module;
+    this.lastStartOptions = { ...options };
+    // Starting from the lobby begins a new series; restarts keep the score.
+    this.matchWins.clear();
+    this.matchDraws = 0;
+    this.matchGames = 0;
+    this.phase = 'playing';
+    this.broadcastGame();
+  }
+
+  private scoreSnapshot(): MatchScore {
+    const wins: Record<string, number> = {};
+    if (this.active && this.session != null) {
+      for (const id of this.active.playerIds(this.session)) {
+        wins[id] = this.matchWins.get(id) ?? 0;
+      }
+    }
+    for (const [id, count] of this.matchWins) {
+      wins[id] = count;
+    }
+    return { gamesPlayed: this.matchGames, draws: this.matchDraws, wins };
+  }
+
+  /**
+   * Deal a fresh match with the same seats after a rematchable game ended.
+   * Either player in the finished match may restart; marks are dealt again.
+   */
+  private handleRestart(ws: WebSocket): void {
+    const seat = this.seatFor(ws);
+    if (!seat) {
+      this.send(ws, { type: 'error', reason: 'Join first.' });
+      return;
+    }
+    if (this.phase !== 'finished' || !this.active || this.session == null) {
+      this.send(ws, { type: 'error', reason: 'The game is not over yet.' });
+      return;
+    }
+    if (!this.active.rematch) {
+      this.send(ws, { type: 'error', reason: 'Restart is not available for this game.' });
+      return;
+    }
+    const playerIds = this.active.playerIds(this.session);
+    if (!playerIds.includes(seat.id)) {
+      this.send(ws, { type: 'error', reason: 'Only players in the finished game can restart.' });
+      return;
+    }
+    const participants = playerIds.map((id) => this.seats.get(id));
+    if (participants.some((participant) => !participant)) {
+      this.send(ws, { type: 'error', reason: 'Not enough players to restart.' });
+      return;
+    }
+    // Restarting while an opponent is in reconnect grace would deal a game
+    // that instantly ends as a forfeit win (and counts in the score) when
+    // their grace expires. Wait for them to actually be back.
+    if (participants.some((participant) => !participant!.connected)) {
+      this.send(ws, { type: 'error', reason: 'Waiting for your opponent to reconnect.' });
+      return;
+    }
+    try {
+      this.session = this.active.create(
+        participants.map((participant) => ({ id: participant!.id, name: participant!.name })),
+        Math.random,
+        { ...this.lastStartOptions }
+      );
+    } catch (err) {
+      this.send(ws, {
+        type: 'error',
+        reason: err instanceof Error ? err.message : 'Could not restart.',
+      });
+      return;
+    }
+    this.clearReturnTimer();
+    this.clearTurnClock();
     this.phase = 'playing';
     this.broadcastGame();
   }
@@ -713,15 +792,14 @@ export class RoomServer {
     }
 
     if (this.phase === 'finished') {
-      if (this.seats.size === 0) {
-        this.clearReturnTimer();
-        this.clearSession();
-        this.phase = 'lobby';
-        this.seatWaiters();
-        this.ensureHost();
-        if (this.seats.size > 0) {
-          this.broadcastLobby();
-        }
+      // A rematch needs every player from the finished match; once one is
+      // gone, send the rest back to the lobby instead of leaving them stuck.
+      const missingPlayer =
+        this.active?.rematch && this.session != null
+          ? this.active.playerIds(this.session).some((id) => !this.seats.has(id))
+          : false;
+      if (this.seats.size === 0 || missingPlayer) {
+        this.returnSeatsToLobby();
       }
       return;
     }
@@ -747,14 +825,36 @@ export class RoomServer {
     this.broadcastGame();
   }
 
+  private matchSettled(): boolean {
+    if (!this.active || this.session == null) {
+      return false;
+    }
+    if (this.active.winner(this.session)) {
+      return true;
+    }
+    return this.active.drawn?.(this.session) === true;
+  }
+
   private finishIfWon(): boolean {
-    if (!this.active || this.session == null || !this.active.winner(this.session)) {
+    if (!this.matchSettled()) {
       return false;
     }
     this.clearTurnClock();
     this.phase = 'finished';
+    // Count each settled match once, when it first finishes.
+    this.matchGames += 1;
+    const winner = this.active?.winner(this.session);
+    if (winner) {
+      this.matchWins.set(winner.id, (this.matchWins.get(winner.id) ?? 0) + 1);
+    } else {
+      this.matchDraws += 1;
+    }
     this.broadcastGameOver();
-    this.scheduleReturnToLobby();
+    // Rematchable games stay on the finished screen until a player
+    // restarts (or everyone leaves); everyone else returns to the lobby.
+    if (!this.active?.rematch) {
+      this.scheduleReturnToLobby();
+    }
     return true;
   }
 
@@ -791,7 +891,7 @@ export class RoomServer {
     if (!this.active || this.session == null || this.phase !== 'playing') {
       return;
     }
-    if (this.active.winner(this.session)) {
+    if (this.matchSettled()) {
       return;
     }
 
@@ -801,7 +901,7 @@ export class RoomServer {
       if (!this.active || this.session == null || this.phase !== 'playing') {
         return;
       }
-      if (this.active.winner(this.session)) {
+      if (this.matchSettled()) {
         return;
       }
       const playerId = this.active.currentPlayerId(this.session);
@@ -833,7 +933,7 @@ export class RoomServer {
     if (!this.active || this.session == null || this.phase !== 'playing') {
       return;
     }
-    if (this.active.winner(this.session) || this.active.currentPlayerId(this.session) !== playerId) {
+    if (this.matchSettled() || this.active.currentPlayerId(this.session) !== playerId) {
       this.armTurnClock();
       return;
     }
@@ -977,6 +1077,7 @@ export class RoomServer {
         type: 'state',
         game: this.active.id,
         state: this.active.personalize(this.session, seat.id, this.personalizeContext()),
+        ...(this.active.rematch ? { score: this.scoreSnapshot() } : {}),
         resumeToken: seat.resumeToken,
       });
     }
@@ -986,10 +1087,10 @@ export class RoomServer {
     if (!this.active || this.session == null) {
       return;
     }
-    const winner = this.active.winner(this.session);
-    if (!winner) {
+    if (!this.matchSettled()) {
       return;
     }
+    const winner = this.active.winner(this.session);
     const ids = new Set(this.active.playerIds(this.session));
     for (const seat of this.seats.values()) {
       if (!ids.has(seat.id)) {
@@ -999,8 +1100,9 @@ export class RoomServer {
         type: 'gameOver',
         game: this.active.id,
         state: this.active.personalize(this.session, seat.id, this.personalizeContext()),
-        winnerId: winner.id,
-        winnerName: winner.name,
+        ...(this.active.rematch ? { score: this.scoreSnapshot() } : {}),
+        winnerId: winner?.id ?? null,
+        winnerName: winner?.name ?? null,
         resumeToken: seat.resumeToken,
       });
     }

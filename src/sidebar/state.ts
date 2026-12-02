@@ -2,10 +2,11 @@ import { BluffPublicState } from '../bluff/types';
 import { DEFAULT_GAME_ID } from '../games/registry';
 import { LudoPublicState } from '../ludo/types';
 import { ServerMessage } from '../room/protocol';
+import { TicTacToePublicState } from '../tictactoe/shared/types';
 import { PersonalizedState } from '../uno/types';
 import { GuiMode, UiState, WebviewUiState } from './types';
 
-type GameView = PersonalizedState | LudoPublicState | BluffPublicState;
+type GameView = PersonalizedState | LudoPublicState | BluffPublicState | TicTacToePublicState;
 
 const MENU_STATUS = 'Host locally, or toggle Remote and paste a server Join URL.';
 
@@ -24,6 +25,7 @@ export function createMenuState(status = MENU_STATUS, guiMode: GuiMode = 'low'):
     selectedGame: DEFAULT_GAME_ID,
     gameId: null,
     game: null,
+    score: null,
   };
 }
 
@@ -67,6 +69,7 @@ export function toWebviewState(
     extensionVersion,
     gameId: state.gameId,
     game: state.game,
+    score: state.score,
   };
 }
 
@@ -92,6 +95,7 @@ export function applyServerMessage(
           selectedGame: msg.game || DEFAULT_GAME_ID,
           gameId: null,
           game: null,
+          score: null,
           status: away.length
             ? `${away.join(', ')} disconnected. Reconnecting…`
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -106,6 +110,7 @@ export function applyServerMessage(
           screen: 'game',
           gameId: msg.game,
           game: msg.state as GameView,
+          score: msg.score ?? state.score,
           status: statusOf(msg.state),
         },
         resumeToken: msg.resumeToken,
@@ -116,17 +121,23 @@ export function applyServerMessage(
         game && typeof game === 'object' && 'loserId' in game
           ? (game as BluffPublicState).loserId
           : null;
+      const drawn =
+        game && typeof game === 'object' && 'draw' in game && (game as { draw?: unknown }).draw === true;
       // Bluff elimination ends with a loser; prefer the engine status over "X wins!".
+      // Draws have no winnerName — keep engine status or fall back to "Draw!".
       const overStatus =
         loserId && statusOf(game)
           ? statusOf(game)
-          : `${msg.winnerName} wins!`;
+          : drawn || !msg.winnerName
+            ? statusOf(game) || 'Draw!'
+            : `${msg.winnerName} wins!`;
       return {
         state: {
           ...state,
           screen: 'game',
           gameId: msg.game,
           game,
+          score: msg.score ?? state.score,
           status: overStatus,
         },
         resumeToken: msg.resumeToken,
@@ -142,6 +153,7 @@ export function applyServerMessage(
           youAreHost: false,
           gameId: null,
           game: null,
+          score: null,
           status: msg.status,
         },
       };

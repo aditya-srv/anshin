@@ -298,7 +298,7 @@ describe('RoomServer', () => {
           const over = left.type === 'gameOver' ? left : right;
           assert.strictEqual(over.type, 'gameOver');
           if (over.type === 'gameOver') {
-            winnerName = over.winnerName;
+            winnerName = over.winnerName ?? '';
           }
           break;
         }
@@ -327,7 +327,7 @@ describe('RoomServer', () => {
       if (!winnerName && (left.type === 'gameOver' || right.type === 'gameOver')) {
         const over = left.type === 'gameOver' ? left : right;
         if (over.type === 'gameOver') {
-          winnerName = over.winnerName;
+          winnerName = over.winnerName ?? '';
         }
       }
       assert.ok(winnerName, 'game did not finish');
@@ -844,6 +844,387 @@ describe('RoomServer', () => {
       for (const ws of sockets) {
         ws.close();
       }
+      await server.dispose();
+    }
+  });
+
+  it('plays Classic Tic Tac Toe to a win and supports draws', async () => {
+    const server = await started({ persistent: true, returnToLobbyMs: 50 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const hostBox = new Inbox(sockets[0]);
+      const guestBox = new Inbox(sockets[1]);
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await hostBox.until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await hostBox.until('lobby');
+
+      send(sockets[0], { type: 'setGame', game: 'tictactoe' });
+      await hostBox.until('lobby');
+      send(sockets[0], { type: 'start', options: { game: 'tictactoe', variant: 'classic' } });
+
+      const first = await hostBox.until('state');
+      assert.strictEqual(first.type, 'state');
+      if (first.type !== 'state') {
+        return;
+      }
+      assert.strictEqual(first.game, 'tictactoe');
+      const startState = first.state as {
+        yourPlayerId: string;
+        currentPlayerId: string;
+        yourMark: string;
+        board: (string | null)[];
+      };
+      assert.strictEqual(startState.board.length, 9);
+
+      // Force a quick X win on the top row by driving whichever seat is X.
+      const hostState = startState;
+      await guestBox.until('state');
+      const xIsHost = hostState.yourMark === 'X';
+      const xBox = xIsHost ? hostBox : guestBox;
+      const oBox = xIsHost ? guestBox : hostBox;
+      const xWs = xIsHost ? sockets[0] : sockets[1];
+      const oWs = xIsHost ? sockets[1] : sockets[0];
+
+      send(xWs, { type: 'action', action: { type: 'place', cell: 0 } });
+      await Promise.all([xBox.until('state'), oBox.until('state')]);
+      send(oWs, { type: 'action', action: { type: 'place', cell: 3 } });
+      await Promise.all([xBox.until('state'), oBox.until('state')]);
+      send(xWs, { type: 'action', action: { type: 'place', cell: 1 } });
+      await Promise.all([xBox.until('state'), oBox.until('state')]);
+      send(oWs, { type: 'action', action: { type: 'place', cell: 4 } });
+      await Promise.all([xBox.until('state'), oBox.until('state')]);
+      send(xWs, { type: 'action', action: { type: 'place', cell: 2 } });
+
+      const over = await xBox.until('gameOver');
+      assert.strictEqual(over.type, 'gameOver');
+      if (over.type === 'gameOver') {
+        assert.ok(over.winnerName);
+        assert.strictEqual(over.game, 'tictactoe');
+        const state = over.state as { winningLine: number[] | null; draw: boolean };
+        assert.deepStrictEqual(state.winningLine, [0, 1, 2]);
+        assert.strictEqual(state.draw, false);
+        // The win is counted exactly once in the series score.
+        assert.strictEqual(over.score?.gamesPlayed, 1);
+        assert.strictEqual(over.score?.draws, 0);
+        assert.strictEqual(over.score?.wins[over.winnerId ?? ''], 1);
+      }
+      await oBox.until('gameOver');
+
+      // Rematchable games must NOT be bounced back to the lobby when
+      // returnToLobbyMs (50ms here) elapses — the finished board stays up.
+      await new Promise((resolve) => setTimeout(resolve, 90));
+
+      // Either player can restart: the guest deals a fresh game.
+      send(sockets[1], { type: 'restart' });
+      const freshHost = await hostBox.next();
+      const freshGuest = await guestBox.next();
+      assert.strictEqual(freshHost.type, 'state');
+      assert.strictEqual(freshGuest.type, 'state');
+      if (freshHost.type === 'state') {
+        const fresh = freshHost.state as {
+          board: (string | null)[];
+          winnerId: string | null;
+          draw: boolean;
+        };
+        assert.deepStrictEqual(fresh.board, Array(9).fill(null));
+        assert.strictEqual(fresh.winnerId, null);
+        assert.strictEqual(fresh.draw, false);
+        // Score survives the restart.
+        assert.strictEqual(freshHost.score?.gamesPlayed, 1);
+      }
+
+      // Play the rematch to a draw and check the score again.
+      if (freshHost.type === 'state' && freshGuest.type === 'state') {
+        const hostFresh = freshHost.state as { yourMark: string };
+        const xIsHost2 = hostFresh.yourMark === 'X';
+        const xBox2 = xIsHost2 ? hostBox : guestBox;
+        const oBox2 = xIsHost2 ? guestBox : hostBox;
+        const xWs2 = xIsHost2 ? sockets[0] : sockets[1];
+        const oWs2 = xIsHost2 ? sockets[1] : sockets[0];
+        const drawMoves: Array<[WebSocket, number]> = [
+          [xWs2, 0], [oWs2, 1], [xWs2, 2], [oWs2, 4], [xWs2, 3],
+          [oWs2, 5], [xWs2, 7], [oWs2, 6], [xWs2, 8],
+        ];
+        let drawn: ServerMessage | undefined;
+        for (const [ws2, cell] of drawMoves) {
+          send(ws2, { type: 'action', action: { type: 'place', cell } });
+          // Each move broadcasts exactly one message to each client.
+          const pair = await Promise.all([xBox2.next(), oBox2.next()]);
+          drawn = pair[0];
+        }
+        assert.ok(drawn);
+        assert.strictEqual(drawn.type, 'gameOver');
+        if (drawn.type === 'gameOver') {
+          assert.strictEqual(drawn.winnerId, null);
+          assert.strictEqual(drawn.score?.gamesPlayed, 2);
+          assert.strictEqual(drawn.score?.draws, 1);
+          const totalWins = Object.values(drawn.score?.wins ?? {}).reduce((a, b) => a + b, 0);
+          assert.strictEqual(totalWins, 1);
+        }
+      }
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('plays Infinite Tic Tac Toe: oldest vanishes, win counts, restart deals fresh queues', async () => {
+    const server = await started({ persistent: true, returnToLobbyMs: 50 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const hostBox = new Inbox(sockets[0]);
+      const guestBox = new Inbox(sockets[1]);
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await hostBox.until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await hostBox.until('lobby');
+
+      send(sockets[0], { type: 'setGame', game: 'tictactoe' });
+      await hostBox.until('lobby');
+      send(sockets[0], { type: 'start', options: { game: 'tictactoe', variant: 'infinite' } });
+
+      const first = await hostBox.until('state');
+      assert.strictEqual(first.type, 'state');
+      if (first.type !== 'state') {
+        return;
+      }
+      assert.strictEqual(first.game, 'tictactoe');
+      const startState = first.state as {
+        variant: string;
+        yourMark: string;
+        board: (string | null)[];
+        fadingCells?: number[];
+      };
+      assert.strictEqual(startState.variant, 'infinite');
+      await guestBox.until('state');
+
+      const xIsHost = startState.yourMark === 'X';
+      const xBox = xIsHost ? hostBox : guestBox;
+      const oBox = xIsHost ? guestBox : hostBox;
+      const xWs = xIsHost ? sockets[0] : sockets[1];
+      const oWs = xIsHost ? sockets[1] : sockets[0];
+
+      // X: 6,3,4 and O: 0,1,8 — after six moves both oldest marks fade.
+      const setupMoves: Array<[WebSocket, number]> = [
+        [xWs, 6], [oWs, 0], [xWs, 3], [oWs, 1], [xWs, 4], [oWs, 8],
+      ];
+      let lastState: ServerMessage | undefined;
+      for (const [ws, cell] of setupMoves) {
+        send(ws, { type: 'action', action: { type: 'place', cell } });
+        const pair = await Promise.all([xBox.next(), oBox.next()]);
+        lastState = pair[0];
+      }
+      assert.strictEqual(lastState?.type, 'state');
+      if (lastState?.type === 'state') {
+        const mid = lastState.state as { fadingCells?: number[] };
+        assert.deepStrictEqual(mid.fadingCells?.slice().sort(), [0, 6]);
+      }
+
+      // X plays 5: oldest (6) vanishes, 3-4-5 wins across the middle.
+      send(xWs, { type: 'action', action: { type: 'place', cell: 5 } });
+      const over = await xBox.until('gameOver');
+      assert.strictEqual(over.type, 'gameOver');
+      if (over.type === 'gameOver') {
+        assert.ok(over.winnerName);
+        const state = over.state as { board: (string | null)[]; winningLine: number[] | null };
+        assert.strictEqual(state.board[6], null);
+        assert.deepStrictEqual(state.winningLine, [3, 4, 5]);
+        assert.strictEqual(over.score?.gamesPlayed, 1);
+      }
+      await oBox.until('gameOver');
+
+      // Restart deals a clean Infinite game (empty board, nothing fading).
+      send(sockets[1], { type: 'restart' });
+      const fresh = await hostBox.next();
+      assert.strictEqual(fresh.type, 'state');
+      if (fresh.type === 'state') {
+        const freshState = fresh.state as {
+          variant: string;
+          board: (string | null)[];
+          fadingCells?: number[];
+        };
+        assert.strictEqual(freshState.variant, 'infinite');
+        assert.deepStrictEqual(freshState.board, Array(9).fill(null));
+        assert.deepStrictEqual(freshState.fadingCells, []);
+        assert.strictEqual(fresh.score?.gamesPlayed, 1);
+      }
+      await guestBox.next();
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('plays Ultimate Tic Tac Toe: server enforces the send rule', async () => {
+    const server = await started({ persistent: true, returnToLobbyMs: 50 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const hostBox = new Inbox(sockets[0]);
+      const guestBox = new Inbox(sockets[1]);
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await hostBox.until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await hostBox.until('lobby');
+
+      send(sockets[0], { type: 'setGame', game: 'tictactoe' });
+      await hostBox.until('lobby');
+      send(sockets[0], { type: 'start', options: { game: 'tictactoe', variant: 'ultimate' } });
+
+      const first = await hostBox.until('state');
+      assert.strictEqual(first.type, 'state');
+      if (first.type !== 'state') {
+        return;
+      }
+      const startState = first.state as {
+        variant: string;
+        yourMark: string;
+        board: (string | null)[];
+        activeBoard: number | null;
+        localWinners: (string | null)[];
+      };
+      assert.strictEqual(startState.variant, 'ultimate');
+      assert.strictEqual(startState.board.length, 81);
+      assert.strictEqual(startState.activeBoard, null);
+      assert.deepStrictEqual(startState.localWinners, Array(9).fill(null));
+      await guestBox.until('state');
+
+      const xIsHost = startState.yourMark === 'X';
+      const xBox = xIsHost ? hostBox : guestBox;
+      const oBox = xIsHost ? guestBox : hostBox;
+      const xWs = xIsHost ? sockets[0] : sockets[1];
+      const oWs = xIsHost ? sockets[1] : sockets[0];
+
+      // X opens in board 4, cell 0 — O is sent to board 0.
+      send(xWs, { type: 'action', action: { type: 'place', board: 4, cell: 0 } });
+      const afterOpen = await oBox.until('state');
+      assert.strictEqual(afterOpen.type, 'state');
+      if (afterOpen.type === 'state') {
+        const s = afterOpen.state as { activeBoard: number | null; legalCells: number[] };
+        assert.strictEqual(s.activeBoard, 0);
+        assert.deepStrictEqual(s.legalCells, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      }
+      await xBox.until('state');
+
+      // O trying any other board is rejected by the server.
+      send(oWs, { type: 'action', action: { type: 'place', board: 5, cell: 0 } });
+      const rejected = await oBox.until('error');
+      assert.strictEqual(rejected.type, 'error');
+
+      // O plays legally in board 0, cell 4 — X is sent back to board 4.
+      send(oWs, { type: 'action', action: { type: 'place', board: 0, cell: 4 } });
+      const afterReply = await xBox.until('state');
+      assert.strictEqual(afterReply.type, 'state');
+      if (afterReply.type === 'state') {
+        const s = afterReply.state as {
+          activeBoard: number | null;
+          localWinners: (string | null)[];
+          legalCells: number[];
+        };
+        assert.strictEqual(s.activeBoard, 4);
+        assert.deepStrictEqual(s.localWinners, Array(9).fill(null));
+        assert.ok(s.legalCells.every((index) => index >= 36 && index < 45));
+      }
+      await oBox.until('state');
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('refuses restart while the opponent is in reconnect grace, then allows it', async () => {
+    const server = await started({ persistent: true, returnToLobbyMs: 50, reconnectMs: 60_000 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    let guestAgain: WebSocket | undefined;
+    try {
+      const hostBox = new Inbox(sockets[0]);
+      const guestBox = new Inbox(sockets[1]);
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await hostBox.until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      const guestJoined = await guestBox.until('lobby');
+      const guestToken = guestJoined.type === 'lobby' ? guestJoined.resumeToken ?? '' : '';
+      assert.ok(guestToken);
+      await hostBox.until('lobby');
+
+      send(sockets[0], { type: 'setGame', game: 'tictactoe' });
+      await hostBox.until('lobby');
+      send(sockets[0], { type: 'start', options: { game: 'tictactoe', variant: 'classic' } });
+
+      const first = await hostBox.until('state');
+      assert.strictEqual(first.type, 'state');
+      if (first.type !== 'state') {
+        return;
+      }
+      const startState = first.state as { yourMark: string };
+      await guestBox.until('state');
+      const xIsHost = startState.yourMark === 'X';
+      const xBox = xIsHost ? hostBox : guestBox;
+      const oBox = xIsHost ? guestBox : hostBox;
+      const xWs = xIsHost ? sockets[0] : sockets[1];
+      const oWs = xIsHost ? sockets[1] : sockets[0];
+
+      const moves: Array<[WebSocket, number]> = [
+        [xWs, 0], [oWs, 3], [xWs, 1], [oWs, 4], [xWs, 2],
+      ];
+      for (const [ws, cell] of moves) {
+        send(ws, { type: 'action', action: { type: 'place', cell } });
+        await Promise.all([xBox.next(), oBox.next()]);
+      }
+      // The final move's broadcasts were consumed above as gameOver for both.
+
+      // Guest drops: seat is held in grace, host is told via a fresh gameOver.
+      sockets[1].close();
+      await hostBox.until('gameOver');
+
+      // Restart must be refused while the opponent is away.
+      send(sockets[0], { type: 'restart' });
+      const refused = await hostBox.until('error');
+      assert.strictEqual(refused.type, 'error');
+      if (refused.type === 'error') {
+        assert.match(refused.reason, /reconnect/i);
+      }
+
+      // Guest resumes into the finished game; both get a fresh gameOver.
+      guestAgain = await connect(server.getJoinUrl());
+      const againBox = new Inbox(guestAgain);
+      send(guestAgain, { type: 'resume', token: guestToken });
+      await againBox.until('gameOver');
+      await hostBox.until('gameOver');
+
+      // Now restart deals a fresh game to both.
+      send(sockets[0], { type: 'restart' });
+      const freshHost = await hostBox.next();
+      const freshGuest = await againBox.next();
+      assert.strictEqual(freshHost.type, 'state');
+      assert.strictEqual(freshGuest.type, 'state');
+      if (freshHost.type === 'state') {
+        const fresh = freshHost.state as { board: (string | null)[] };
+        assert.deepStrictEqual(fresh.board, Array(9).fill(null));
+      }
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      guestAgain?.close();
       await server.dispose();
     }
   });

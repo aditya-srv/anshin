@@ -13,6 +13,59 @@
   var connectTimer = null;
   var state = createMenuState();
 
+  // Resume support (mirrors the sidebar's RoomSession): the room holds a
+  // dropped seat for a grace window and lets us reclaim it with a token.
+  // sessionStorage survives a page refresh in the same tab, unlike memory.
+  var SESSION_KEY = 'anshin.browserSession';
+  var RECONNECT_WINDOW_MS = 110000;
+  var resumeToken = '';
+  var savedUrl = '';
+  var savedName = '';
+  var intentionalClose = false;
+  var reconnectTimer = null;
+  var reconnectDeadline = 0;
+  var resuming = false;
+
+  function rememberSession() {
+    if (!resumeToken || !savedUrl) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({ token: resumeToken, url: savedUrl, name: savedName })
+      );
+    } catch (err) {
+      // Storage unavailable (private mode etc.) — in-memory resume still works.
+    }
+  }
+
+  function loadSavedSession() {
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        return;
+      }
+      var saved = JSON.parse(raw);
+      if (saved && typeof saved.token === 'string' && typeof saved.url === 'string') {
+        resumeToken = saved.token;
+        savedUrl = saved.url;
+        savedName = typeof saved.name === 'string' ? saved.name : '';
+      }
+    } catch (err) {
+      // ignore malformed storage
+    }
+  }
+
+  function forgetSession() {
+    resumeToken = '';
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch (err) {
+      // ignore
+    }
+  }
+
   function createMenuState(status, guiMode) {
     return {
       screen: 'menu',
@@ -28,6 +81,7 @@
       selectedGame: DEFAULT_GAME,
       gameId: null,
       game: null,
+      score: null,
     };
   }
 
@@ -85,6 +139,19 @@
     if (!msg || typeof msg !== 'object') {
       return;
     }
+    if (typeof msg.resumeToken === 'string' && msg.resumeToken) {
+      resumeToken = msg.resumeToken;
+      rememberSession();
+    }
+    if (msg.type === 'lobby' || msg.type === 'state' || msg.type === 'gameOver') {
+      // Any real room state means we are (re)connected.
+      resuming = false;
+      reconnectDeadline = 0;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    }
     switch (msg.type) {
       case 'lobby': {
         var joinUrls = msg.joinUrls && msg.joinUrls.length > 0 ? msg.joinUrls : [msg.joinUrl];
@@ -102,6 +169,7 @@
           selectedGame: msg.game || DEFAULT_GAME,
           gameId: null,
           game: null,
+          score: null,
           status: away.length
             ? away.join(', ') + ' disconnected.'
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -113,17 +181,25 @@
           screen: 'game',
           gameId: msg.game,
           game: msg.state,
+          score: msg.score || state.score,
           status: statusOf(msg.state),
         });
         break;
       case 'gameOver': {
         var game = msg.state;
         var loserId = game && typeof game === 'object' && 'loserId' in game ? game.loserId : null;
-        var overStatus = loserId && statusOf(game) ? statusOf(game) : msg.winnerName + ' wins!';
+        var drawn = game && typeof game === 'object' && game.draw === true;
+        var overStatus =
+          loserId && statusOf(game)
+            ? statusOf(game)
+            : drawn || !msg.winnerName
+              ? statusOf(game) || 'Draw!'
+              : msg.winnerName + ' wins!';
         state = Object.assign({}, state, {
           screen: 'game',
           gameId: msg.game,
           game: game,
+          score: msg.score || state.score,
           status: overStatus,
         });
         break;
@@ -136,6 +212,7 @@
           youAreHost: false,
           gameId: null,
           game: null,
+          score: null,
           status: msg.status,
         });
         break;
@@ -143,6 +220,7 @@
         state = Object.assign({}, state, { status: msg.reason });
         break;
       case 'ended':
+        forgetSession();
         closeSocket();
         resetMenu(msg.reason || 'The room ended.');
         return;
@@ -159,6 +237,11 @@
   }
 
   function closeSocket() {
+    intentionalClose = true;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     clearTimeout(connectTimer);
     var ws = socket;
     socket = null;
@@ -171,39 +254,14 @@
     }
   }
 
-  function failJoin(text, ws) {
-    if (ws && socket === ws) {
-      closeSocket();
-    }
-    resetMenu(text);
-  }
-
-  function join(name, url) {
-    var trimmed = String(name || '').trim().slice(0, 24);
-    var joinUrl = String(url || '').trim();
-    if (!trimmed) {
-      setStatus('Enter a display name.');
-      return;
-    }
-    if (!isJoinUrl(joinUrl)) {
-      setStatus('URL must be ws:// or wss:// with a host (include ?t= from the host)');
-      return;
-    }
-
+  function connect(url, firstMessage, onFailed) {
     closeSocket();
-    state = Object.assign({}, state, {
-      yourName: trimmed,
-      youAreHost: false,
-      joinUrl: joinUrl,
-      status: 'Connecting…',
-    });
-    publish();
-
+    intentionalClose = false;
     var ws;
     try {
-      ws = new WebSocket(joinUrl);
+      ws = new WebSocket(url);
     } catch (err) {
-      failJoin('Join failed: ' + (err && err.message ? err.message : 'bad URL'));
+      onFailed('Join failed: ' + (err && err.message ? err.message : 'bad URL'));
       return;
     }
     socket = ws;
@@ -211,7 +269,11 @@
     var opened = false;
     connectTimer = setTimeout(function () {
       if (!opened) {
-        failJoin('Join failed: connection timed out.', ws);
+        try {
+          ws.close();
+        } catch (err) {
+          // ignore — onclose reports it
+        }
       }
     }, CONNECT_TIMEOUT_MS);
 
@@ -221,7 +283,7 @@
       }
       opened = true;
       clearTimeout(connectTimer);
-      send({ type: 'join', name: trimmed });
+      send(firstMessage);
     };
 
     ws.onmessage = function (event) {
@@ -232,6 +294,25 @@
       try {
         msg = JSON.parse(event.data);
       } catch (err) {
+        return;
+      }
+      // A resume the room no longer knows (seat expired) comes back as an
+      // error before any state. Treat it as a failed attempt, not a status.
+      if (resuming && msg.type === 'error') {
+        intentionalClose = true;
+        try {
+          ws.close();
+        } catch (err) {
+          // ignore
+        }
+        if (msg.reason === 'Already connected.' && Date.now() <= reconnectDeadline) {
+          // The old socket has not been reaped yet — wait and try again.
+          reconnectTimer = setTimeout(attemptResume, 1000);
+          return;
+        }
+        resuming = false;
+        forgetSession();
+        resetMenu('Your old seat is gone. Ask the host for the lobby, then Join room again.');
         return;
       }
       onRoomMessage(msg);
@@ -247,12 +328,96 @@
         return;
       }
       socket = null;
-      if (!opened) {
-        resetMenu('Join failed: could not reach the room. Check the URL and that the host is online.');
+      if (intentionalClose) {
         return;
       }
-      resetMenu('Disconnected' + (event && event.reason ? ': ' + event.reason : '.'));
+      if (!opened) {
+        onFailed('Join failed: could not reach the room. Check the URL and that the host is online.');
+        return;
+      }
+      // Unexpected drop (tab slept, network blink): try to reclaim the seat
+      // instead of dumping the player back at the menu.
+      startReconnect();
     };
+  }
+
+  function startReconnect() {
+    if (resuming) {
+      return;
+    }
+    if (!resumeToken || !savedUrl) {
+      resetMenu('Disconnected.');
+      return;
+    }
+    resuming = true;
+    reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+    setStatus('Disconnected — reconnecting…');
+    attemptResume();
+  }
+
+  function attemptResume() {
+    if (!resuming) {
+      return;
+    }
+    if (Date.now() > reconnectDeadline) {
+      resuming = false;
+      forgetSession();
+      resetMenu('Could not reconnect in time. Your seat was given up — rejoin from the lobby.');
+      return;
+    }
+    setStatus('Disconnected — reconnecting…');
+    connect(savedUrl, { type: 'resume', token: resumeToken }, function () {
+      // Socket never opened (host asleep/offline): keep trying for a while.
+      if (resuming && Date.now() <= reconnectDeadline) {
+        reconnectTimer = setTimeout(attemptResume, 1000);
+      } else if (resuming) {
+        resuming = false;
+        forgetSession();
+        resetMenu('Could not reconnect in time. Your seat was given up — rejoin from the lobby.');
+      }
+    });
+  }
+
+  function join(name, url) {
+    var trimmed = String(name || '').trim().slice(0, 24);
+    var joinUrl = String(url || '').trim();
+    if (!trimmed) {
+      setStatus('Enter a display name.');
+      return;
+    }
+    if (!isJoinUrl(joinUrl)) {
+      setStatus('URL must be ws:// or wss:// with a host (include ?t= from the host)');
+      return;
+    }
+
+    // If we still hold a seat at this URL, the Join button means "put me
+    // back in my game", not "add me as a new player" (which the room would
+    // just park as a waiter mid-game anyway).
+    if (resumeToken && savedUrl === joinUrl) {
+      savedName = trimmed;
+      rememberSession();
+      state = Object.assign({}, state, { yourName: trimmed, joinUrl: joinUrl });
+      reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+      resuming = true;
+      setStatus('Reconnecting to your game…');
+      attemptResume();
+      return;
+    }
+
+    forgetSession();
+    resuming = false;
+    savedUrl = joinUrl;
+    savedName = trimmed;
+    state = Object.assign({}, state, {
+      yourName: trimmed,
+      youAreHost: false,
+      joinUrl: joinUrl,
+      status: 'Connecting…',
+    });
+    publish();
+    connect(joinUrl, { type: 'join', name: trimmed }, function (reason) {
+      resetMenu(reason);
+    });
   }
 
   /** Messages posted by the UI (uno.js, ludo.js, bluff.js). */
@@ -279,7 +444,13 @@
       case 'action':
         send({ type: 'action', action: message.action });
         break;
+      case 'restart':
+        send({ type: 'restart' });
+        break;
       case 'leave':
+        send({ type: 'leave' });
+        forgetSession();
+        resuming = false;
         closeSocket();
         resetMenu('Left the room.');
         break;
@@ -287,6 +458,22 @@
         // setGame, startGame and copyJoinUrl are host-only or handled by the page.
         break;
     }
+  }
+
+  // After a refresh, try to reclaim the seat we held before reloading.
+  loadSavedSession();
+  if (resumeToken && savedUrl) {
+    state = Object.assign({}, state, {
+      yourName: savedName,
+      joinUrl: savedUrl,
+      screen: 'lobby',
+      status: 'Rejoining your game…',
+    });
+    resuming = true;
+    reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+    // uno.js posts 'ready' once it loads; publish() also happens then. The
+    // resume attempt itself can start right away.
+    attemptResume();
   }
 
   window.acquireVsCodeApi = function () {

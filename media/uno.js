@@ -29,8 +29,11 @@
   const stackDrawsInput = document.getElementById('stackDrawsInput');
   const blockadesInput = document.getElementById('blockadesInput');
   const bluffClaimModeSelect = document.getElementById('bluffClaimModeSelect');
+  const tttVariantSelect = document.getElementById('tttVariantSelect');
+  const tttVariantSummary = document.getElementById('tttVariantSummary');
   const ludoScreen = document.getElementById('ludoScreen');
   const bluffScreen = document.getElementById('bluffScreen');
+  const tictactoeScreen = document.getElementById('tictactoeScreen');
   const leaveLobbyBtn = document.getElementById('leaveLobbyBtn');
   const lobbyStatus = document.getElementById('lobbyStatus');
   const discardEl = document.getElementById('discard');
@@ -124,6 +127,25 @@
     });
   }
 
+  if (window.AnshinTicTacToe) {
+    window.AnshinTicTacToe.bind(function (message) {
+      vscode.postMessage(message);
+    });
+  }
+
+  function syncTttVariantSummary() {
+    if (!tttVariantSelect || !tttVariantSummary) {
+      return;
+    }
+    var option = tttVariantSelect.options[tttVariantSelect.selectedIndex];
+    tttVariantSummary.textContent = option && option.dataset.summary ? option.dataset.summary : '';
+  }
+
+  if (tttVariantSelect) {
+    tttVariantSelect.addEventListener('change', syncTttVariantSummary);
+    syncTttVariantSummary();
+  }
+
   if (gameSelect) {
     gameSelect.addEventListener('change', function () {
       pendingGame = gameSelect.value;
@@ -155,6 +177,10 @@
     if (bluffClaimModeSelect && bluffClaimModeSelect.value === 'next') {
       claimMode = 'next';
     }
+    var variant = 'classic';
+    if (tttVariantSelect && tttVariantSelect.value) {
+      variant = tttVariantSelect.value;
+    }
     vscode.postMessage({ type: 'setGame', game: game });
     vscode.postMessage({
       type: 'startGame',
@@ -165,6 +191,7 @@
       stackDraws: !!(stackDrawsInput && stackDrawsInput.checked),
       blockades: !!(blockadesInput && blockadesInput.checked),
       claimMode: claimMode,
+      variant: variant,
     });
   });
 
@@ -307,20 +334,27 @@
     if (game && Array.isArray(game.tokens) && game.awaiting) {
       return 'ludo';
     }
+    if (game && Array.isArray(game.board) && typeof game.yourMark !== 'undefined') {
+      return 'tictactoe';
+    }
     return state.gameId || null;
   }
 
   function showScreen(screen, gameId) {
     var ludo = screen === 'game' && gameId === 'ludo';
     var bluff = screen === 'game' && gameId === 'bluff';
+    var ttt = screen === 'game' && gameId === 'tictactoe';
     menuScreen.classList.toggle('hidden', screen !== 'menu');
     lobbyScreen.classList.toggle('hidden', screen !== 'lobby');
-    gameScreen.classList.toggle('hidden', screen !== 'game' || ludo || bluff);
+    gameScreen.classList.toggle('hidden', screen !== 'game' || ludo || bluff || ttt);
     if (ludoScreen) {
       ludoScreen.classList.toggle('hidden', !ludo);
     }
     if (bluffScreen) {
       bluffScreen.classList.toggle('hidden', !bluff);
+    }
+    if (tictactoeScreen) {
+      tictactoeScreen.classList.toggle('hidden', !ttt);
     }
   }
 
@@ -336,6 +370,10 @@
     }
     if (gid === 'bluff' && window.AnshinBluff) {
       window.AnshinBluff.render(rendered.game);
+      return;
+    }
+    if (gid === 'tictactoe' && window.AnshinTicTacToe) {
+      window.AnshinTicTacToe.render(rendered.game, rendered.score);
       return;
     }
     renderTurnLine(rendered.game, normalizeMode(rendered.guiMode) === 'ultra', rendered.yourName);
@@ -359,7 +397,7 @@
     if (unoDockBar) {
       unoDockBar.classList.toggle(
         'hidden',
-        state.screen !== 'game' || gid === 'ludo' || gid === 'bluff'
+        state.screen !== 'game' || gid === 'ludo' || gid === 'bluff' || gid === 'tictactoe'
       );
     }
 
@@ -428,6 +466,16 @@
         window.AnshinBluff.render(state.game);
       } else if (statusEl) {
         statusEl.textContent = 'Bluff UI failed to load. Reload the Anshin view (or Ctrl+F5 the Extension Host).';
+      }
+      return;
+    }
+
+    if (gid === 'tictactoe') {
+      appTitleEl.textContent = 'Anshin · Tic Tac Toe';
+      if (window.AnshinTicTacToe) {
+        window.AnshinTicTacToe.render(state.game, state.score);
+      } else if (statusEl) {
+        statusEl.textContent = 'Tic Tac Toe UI failed to load. Reload the Anshin view.';
       }
       return;
     }

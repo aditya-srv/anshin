@@ -1,7 +1,8 @@
 import { BluffPublicState } from '../bluff/types';
 import { GameAction } from '../games/types';
 import { LudoPublicState } from '../ludo/types';
-import { LobbyPlayer } from '../room/protocol';
+import { LobbyPlayer, MatchScore } from '../room/protocol';
+import { TicTacToePublicState } from '../tictactoe/shared/types';
 import { PersonalizedState } from '../uno/types';
 
 export type GuiMode = 'ultra' | 'low' | 'high';
@@ -21,7 +22,8 @@ export interface UiState {
   yourName: string;
   selectedGame: string;
   gameId: string | null;
-  game: PersonalizedState | LudoPublicState | BluffPublicState | null;
+  game: PersonalizedState | LudoPublicState | BluffPublicState | TicTacToePublicState | null;
+  score: MatchScore | null;
 }
 
 export type IncomingMessage =
@@ -38,8 +40,10 @@ export type IncomingMessage =
       stackDraws?: boolean;
       blockades?: boolean;
       claimMode?: 'same' | 'next';
+      variant?: string;
     }
   | { type: 'leave' }
+  | { type: 'restart' }
   | { type: 'action'; action: GameAction }
   | { type: 'copyJoinUrl' }
   | { type: 'setGuiMode'; mode: GuiMode };
@@ -59,5 +63,6 @@ export interface WebviewUiState {
   /** Extension package version — joiners compare this when Bluff UI is missing. */
   extensionVersion: string;
   gameId: string | null;
-  game: PersonalizedState | LudoPublicState | BluffPublicState | null;
+  game: PersonalizedState | LudoPublicState | BluffPublicState | TicTacToePublicState | null;
+  score: MatchScore | null;
 }

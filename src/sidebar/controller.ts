@@ -78,6 +78,10 @@ export class AnshinController {
           typeof message.deckCount === 'number' && Number.isInteger(message.deckCount)
             ? message.deckCount
             : 1;
+        const variant =
+          typeof message.variant === 'string' && message.variant.trim()
+            ? message.variant.trim()
+            : undefined;
         const game =
           typeof message.game === 'string' && message.game.trim() ? message.game.trim() : undefined;
         if (game) {
@@ -92,11 +96,15 @@ export class AnshinController {
           stackDraws: message.stackDraws === true,
           blockades: message.blockades === true,
           claimMode: message.claimMode === 'next' ? 'next' : 'same',
+          ...(variant ? { variant } : {}),
         });
         break;
       }
       case 'action':
         this.session.action(message.action);
+        break;
+      case 'restart':
+        this.session.restart();
         break;
       case 'leave':
         this.session.leaveSocket();

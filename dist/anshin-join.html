@@ -1768,7 +1768,499 @@ body.gui-ultra .bluff-challenge {
 }
 
 </style>
-  <title>ChatGPT</title>
+  <style>
+/*
+ * Tic Tac Toe uses a fixed palette on purpose: no editor theme variables or
+ * theme-derived colors anywhere in this screen, so the board looks identical (and its grid
+ * lines stay visible) under every Cursor/VS Code theme.
+ */
+#tictactoeScreen {
+  --ttt-panel: #0b1220;
+  --ttt-surface: #0f172a;
+  --ttt-line: #94a3b8;
+  --ttt-text: #e5e7eb;
+  --ttt-muted: #9ca3af;
+  --ttt-x: #ef4444;
+  --ttt-o: #ffffff;
+  --ttt-win-bg: #166534;
+  --ttt-win-text: #ffffff;
+  --ttt-hover: rgba(148, 163, 184, 0.22);
+  --ttt-focus: #facc15;
+  --ttt-button-bg: #1e293b;
+  --ttt-button-hover-bg: #334155;
+  --ttt-button-border: #475569;
+  background: var(--ttt-panel);
+  color: var(--ttt-text);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.ttt-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+/*
+ * Player cards: one per seat, mark badge + name + role/state line.
+ * Waiting player is dimmed; the player to move is full-strength with a
+ * quiet ring in their mark color. Noticeable, not flashy: no animation,
+ * no bright fills — just opacity, a ring, and the word "Playing".
+ */
+.ttt-players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ttt-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #111c30;
+  opacity: 0.5;
+  transition: opacity 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ttt-player.is-active {
+  opacity: 1;
+}
+
+.ttt-player.player-x.is-active {
+  border-color: rgba(239, 68, 68, 0.75);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.75);
+}
+
+.ttt-player.player-o.is-active {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+
+.ttt-player.is-winner {
+  opacity: 1;
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1px #22c55e;
+  background: rgba(22, 101, 52, 0.25);
+}
+
+.ttt-player-badge {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ttt-player.player-x .ttt-player-badge {
+  color: var(--ttt-x);
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.ttt-player.player-o .ttt-player-badge {
+  color: var(--ttt-o);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ttt-player.is-active .ttt-player-badge {
+  transform: scale(1.06);
+}
+
+.ttt-player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ttt-player-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ttt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ttt-player-sub {
+  font-size: 9px;
+  color: var(--ttt-muted);
+  white-space: nowrap;
+}
+
+/*
+ * Turn banner: the single turn indicator, a pill below the board (same
+ * width as the board). Solid panel fill so it can never blend into the
+ * background, a small dot in the mover's mark color, and plain words for
+ * whose turn it is. Win state reuses the board's solid green; draw stays
+ * neutral.
+ */
+.ttt-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: min(100%, 240px);
+  margin: 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #1e293b;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ttt-text);
+  text-align: center;
+}
+
+.ttt-turn::before {
+  content: '';
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ttt-muted);
+}
+
+.ttt-turn.mark-x::before {
+  background: var(--ttt-x);
+}
+
+.ttt-turn.mark-o::before {
+  background: var(--ttt-o);
+}
+
+.ttt-turn.is-mine.mark-x {
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.ttt-turn.is-mine.mark-o {
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.ttt-turn.is-win {
+  background: var(--ttt-win-bg);
+  border-color: var(--ttt-win-bg);
+  color: var(--ttt-win-text);
+}
+
+.ttt-turn.is-win::before {
+  background: var(--ttt-win-text);
+}
+
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  margin: 8px auto 12px;
+  /* The board background showing through the gaps *is* the grid lines,
+     so they cannot blend into any background or theme. */
+  gap: 2px;
+  background: var(--ttt-line);
+}
+
+.ttt-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--ttt-surface);
+  color: var(--ttt-text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: clamp(28px, 12vw, 42px);
+  font-weight: 600;
+  line-height: 1;
+  cursor: default;
+  user-select: none;
+}
+
+.ttt-cell.legal {
+  cursor: pointer;
+}
+
+.ttt-cell.legal:hover,
+.ttt-cell.legal:focus-visible {
+  background: var(--ttt-hover);
+  outline: none;
+}
+
+.ttt-cell.legal:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ttt-focus);
+}
+
+.ttt-cell.mark-x {
+  color: var(--ttt-x);
+}
+
+.ttt-cell.mark-o {
+  color: var(--ttt-o);
+}
+
+.ttt-cell.win {
+  /* Solid green (not translucent) and the mark flips to white, so a red X
+     or white O stays sharp instead of blending into the highlight. */
+  background: var(--ttt-win-bg);
+  color: var(--ttt-win-text);
+}
+
+/* Infinite: the oldest mark of a player holding three is about to vanish. */
+.ttt-cell.fading {
+  opacity: 0.35;
+}
+
+/*
+ * Ultimate: a 3x3 meta-grid of nine mini-boards. The forced board gets a
+ * quiet ring; claimed boards carry a giant translucent mark; drawn boards
+ * dim. Cells stay compact so all 81 fit the sidebar.
+ */
+.ttt-board.is-ultimate {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: min(100%, 300px);
+  gap: 5px;
+  background: transparent;
+}
+
+.ttt-local {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1px;
+  border-radius: 3px;
+  /* No outer box border: the line color only shows between cells. */
+  background: var(--ttt-line);
+  overflow: hidden;
+}
+
+.ttt-local.is-active {
+  box-shadow: 0 0 0 1.5px var(--ttt-focus);
+}
+
+.ttt-local.is-drawn {
+  opacity: 0.5;
+}
+
+.ttt-local.is-meta-win {
+  box-shadow: 0 0 0 1.5px #22c55e;
+}
+
+.ttt-board.is-ultimate .ttt-cell {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ttt-local-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.ttt-local.is-won-x .ttt-local-overlay {
+  color: var(--ttt-x);
+}
+
+.ttt-local.is-won-o .ttt-local-overlay {
+  color: var(--ttt-o);
+}
+
+/* Turn pill and score strip track the wider Ultimate board. */
+#tictactoeScreen:has(.ttt-board.is-ultimate) .ttt-turn,
+#tictactoeScreen:has(.ttt-board.is-ultimate) .ttt-score {
+  width: min(100%, 300px);
+}
+
+body.gui-ultra .ttt-board.is-ultimate {
+  width: min(100%, 250px);
+}
+
+body.gui-high .ttt-board.is-ultimate {
+  width: min(100%, 320px);
+}
+
+.ttt-cell.just-placed {
+  animation: ttt-place 180ms ease-out;
+}
+
+@keyframes ttt-place {
+  from {
+    transform: scale(0.72);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/*
+ * Score strip: three quiet cells (wins · draws · wins) under the turn
+ * pill, same width as the board. Numbers do the talking; labels stay
+ * muted. The leading player's number takes their mark color.
+ */
+.ttt-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: start;
+  width: min(100%, 240px);
+  margin: 6px auto 0;
+}
+
+.ttt-score-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #111c30;
+}
+
+.ttt-score-num {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ttt-text);
+}
+
+.ttt-score-cell.score-x .ttt-score-num {
+  color: var(--ttt-x);
+}
+
+.ttt-score-cell.score-o .ttt-score-num {
+  color: var(--ttt-o);
+}
+
+.ttt-score-cell.score-draws .ttt-score-num {
+  color: var(--ttt-muted);
+}
+
+.ttt-score-label {
+  max-width: 100%;
+  font-size: 9px;
+  color: var(--ttt-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ttt-score-caption {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 9px;
+  color: var(--ttt-muted);
+  text-align: center;
+}
+
+body.gui-ultra .ttt-score {
+  width: min(100%, 180px);
+}
+
+body.gui-high .ttt-score {
+  width: min(100%, 260px);
+}
+
+#tictactoeScreen .row-actions {
+  justify-content: center;
+}
+
+#tttRestart {
+  background: var(--ttt-win-bg);
+  color: var(--ttt-win-text);
+  border: 1px solid var(--ttt-win-bg);
+  font-weight: 600;
+}
+
+#tttRestart:hover {
+  background: #15803d;
+}
+
+#tttLeave {
+  background: var(--ttt-button-bg);
+  color: var(--ttt-text);
+  border: 1px solid var(--ttt-button-border);
+}
+
+#tttLeave:hover {
+  background: var(--ttt-button-hover-bg);
+}
+
+.ttt-variant-summary {
+  margin-top: 2px;
+}
+
+body.gui-ultra .ttt-players {
+  gap: 6px;
+}
+
+body.gui-ultra .ttt-player {
+  padding: 3px 6px;
+  gap: 5px;
+}
+
+body.gui-ultra .ttt-player-badge {
+  width: 19px;
+  height: 19px;
+  font-size: 10px;
+}
+
+body.gui-ultra .ttt-board {
+  width: min(100%, 180px);
+}
+
+body.gui-ultra .ttt-turn {
+  width: min(100%, 180px);
+}
+
+body.gui-ultra .ttt-cell {
+  font-size: 26px;
+}
+
+body.gui-high .ttt-board {
+  width: min(100%, 260px);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Ultimate's forced/meta rings sit on the mini-board edge; don't clip them. */
+body.gui-high .ttt-board.is-ultimate {
+  overflow: visible;
+}
+
+body.gui-high .ttt-turn {
+  width: min(100%, 260px);
+}
+
+body.gui-high .ttt-cell.legal:hover {
+  background: rgba(56, 189, 248, 0.22);
+}
+
+</style>
+  <title>Anshin</title>
 </head>
 <body class="gui-low browser-mode">
   <header class="topbar">
@@ -1819,7 +2311,7 @@ body.gui-ultra .bluff-challenge {
     <div id="hostOpts" class="host-only hidden">
       <label class="field">
         <span>Game</span>
-        <select id="gameSelect"><option value="uno">Uno</option><option value="ludo">Ludo</option><option value="bluff">Bluff</option></select>
+        <select id="gameSelect"><option value="uno">Uno</option><option value="ludo">Ludo</option><option value="bluff">Bluff</option><option value="tictactoe">Tic Tac Toe</option></select>
       </label>
       <div id="settings-uno" class="game-settings"><label class="field">
         <span>Cards each</span>
@@ -1856,7 +2348,12 @@ body.gui-ultra .bluff-challenge {
           <option value="same" selected>Same rank</option>
           <option value="next">Next rank</option>
         </select>
-      </label></div>
+      </label></div><div id="settings-tictactoe" class="game-settings hidden"><p class="game-blurb">Marks on a grid. · 2 players</p>
+      <label class="field">
+        <span>Variant</span>
+        <select id="tttVariantSelect"><option value="classic" selected data-summary="Standard 3×3. Get three in a row to win. Draw if the board fills with no line.">Classic</option><option value="infinite" data-summary="Only your 3 newest marks stay. Placing a 4th removes your oldest. Draw after 80 moves.">Infinite</option><option value="ultimate" data-summary="Nine boards in one. Your move sends your opponent to the matching board. Claim three boards in a row to win. Also known as Super Tic Tac Toe.">Ultimate</option></select>
+      </label>
+      <p id="tttVariantSummary" class="game-blurb ttt-variant-summary">Standard 3×3. Get three in a row to win. Draw if the board fills with no line.</p></div>
       <div class="row-actions">
         <button id="startBtn" type="button">Start game</button>
       </div>
@@ -1982,6 +2479,19 @@ body.gui-ultra .bluff-challenge {
         <div id="bluffRevealCards" class="bluff-reveal-cards row center"></div>
         <button id="bluffRevealClose" type="button">Continue</button>
       </div>
+    </div>
+  </section>
+
+  <section id="tictactoeScreen" class="screen hidden">
+    <div class="ttt-header">
+      <div id="tttPlayers" class="ttt-players" role="group" aria-label="Players"></div>
+    </div>
+    <div id="tttBoard" class="ttt-board" role="grid" aria-label="Tic Tac Toe board"></div>
+    <p id="tttTurn" class="ttt-turn" aria-live="polite"></p>
+    <div id="tttScore" class="ttt-score" role="group" aria-label="Score"></div>
+    <div class="row-actions">
+      <button id="tttRestart" type="button" class="hidden">Restart game</button>
+      <button id="tttLeave" type="button" class="secondary">Leave</button>
     </div>
   </section>
 
@@ -3167,6 +3677,400 @@ body.gui-ultra .bluff-challenge {
 
 </script>
   <script>
+(function () {
+  var post = function () {
+    return undefined;
+  };
+  var builtFor = null;
+  var lastBoard = null;
+  var cellButtons = [];
+  var localBoards = [];
+  var localOverlays = [];
+
+  var POSITIONS = [
+    'top left', 'top center', 'top right',
+    'middle left', 'center', 'middle right',
+    'bottom left', 'bottom center', 'bottom right',
+  ];
+
+  function bind(send) {
+    post = send;
+    var leave = document.getElementById('tttLeave');
+    if (leave && !leave.dataset.bound) {
+      leave.dataset.bound = '1';
+      leave.addEventListener('click', function () {
+        post({ type: 'leave' });
+      });
+    }
+    var restart = document.getElementById('tttRestart');
+    if (restart && !restart.dataset.bound) {
+      restart.dataset.bound = '1';
+      restart.addEventListener('click', function () {
+        post({ type: 'restart' });
+      });
+    }
+  }
+
+  function makeCell(boardIndex, cellIndex) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ttt-cell';
+    btn.dataset.cell = String(cellIndex);
+    if (boardIndex !== null) {
+      btn.dataset.board = String(boardIndex);
+    }
+    btn.setAttribute('role', 'gridcell');
+    btn.addEventListener('click', onCellClick);
+    return btn;
+  }
+
+  function ensureBoard(game) {
+    var board = document.getElementById('tttBoard');
+    if (!board) {
+      return null;
+    }
+    var ultimate = game.variant === 'ultimate';
+    // Rebuild when the layout changes (variant switch or restart into a
+    // different variant) so no stale cells from another board survive.
+    var key = ultimate ? 'ultimate' : 'flat-' + (game.size || 3);
+    if (builtFor === key) {
+      return board;
+    }
+    builtFor = key;
+    lastBoard = null;
+    cellButtons = [];
+    localBoards = [];
+    localOverlays = [];
+    board.innerHTML = '';
+    board.classList.toggle('is-ultimate', ultimate);
+
+    if (ultimate) {
+      for (var b = 0; b < 9; b++) {
+        var local = document.createElement('div');
+        local.className = 'ttt-local';
+        local.dataset.board = String(b);
+        for (var c = 0; c < 9; c++) {
+          var btn = makeCell(b, c);
+          local.appendChild(btn);
+          cellButtons.push(btn);
+        }
+        var overlay = document.createElement('span');
+        overlay.className = 'ttt-local-overlay';
+        overlay.setAttribute('aria-hidden', 'true');
+        local.appendChild(overlay);
+        board.appendChild(local);
+        localBoards.push(local);
+        localOverlays.push(overlay);
+      }
+      return board;
+    }
+
+    var count = (game.size || 3) * (game.size || 3);
+    for (var i = 0; i < count; i++) {
+      var flatBtn = makeCell(null, i);
+      board.appendChild(flatBtn);
+      cellButtons.push(flatBtn);
+    }
+    return board;
+  }
+
+  function onCellClick(event) {
+    var btn = event.currentTarget;
+    if (!btn || !btn.classList.contains('legal')) {
+      return;
+    }
+    var cell = parseInt(btn.dataset.cell, 10);
+    if (isNaN(cell)) {
+      return;
+    }
+    if (btn.dataset.board !== undefined) {
+      var boardIndex = parseInt(btn.dataset.board, 10);
+      if (isNaN(boardIndex)) {
+        return;
+      }
+      post({ type: 'action', action: { type: 'place', board: boardIndex, cell: cell } });
+      return;
+    }
+    post({ type: 'action', action: { type: 'place', cell: cell } });
+  }
+
+  var lastPlayersKey = null;
+
+  /**
+   * Player cards above the board: who holds X / O, plus whose turn it is.
+   * The active card is full-strength with a ring in that player's mark
+   * color; the waiting card is dimmed. The sub-line says it in words
+   * (Playing / Waiting / Winner / Away) so it never relies on color alone.
+   */
+  function renderPlayers(game) {
+    var container = document.getElementById('tttPlayers');
+    if (!container) {
+      return;
+    }
+    var players = game.players || [];
+    var over = !!(game.winnerId || game.draw);
+    var key = players
+      .map(function (player) {
+        return [
+          player.id,
+          player.name,
+          player.mark,
+          player.connected === false ? 'away' : 'here',
+        ].join(':');
+      })
+      .join('|')
+      + '>' + game.yourPlayerId + '>' + game.currentPlayerId
+      + '>' + (game.winnerId || '') + '>' + (game.draw ? 'draw' : '');
+    if (key === lastPlayersKey) {
+      return;
+    }
+    lastPlayersKey = key;
+
+    container.innerHTML = '';
+    players.forEach(function (player) {
+      var mark = player.mark || '?';
+      var isYou = player.id === game.yourPlayerId;
+      var isActive = !over && player.id === game.currentPlayerId;
+      var isWinner = !!game.winnerId && player.id === game.winnerId;
+
+      var card = document.createElement('div');
+      card.className =
+        'ttt-player player-' + String(mark).toLowerCase()
+        + (isActive ? ' is-active' : '')
+        + (isWinner ? ' is-winner' : '');
+
+      var badge = document.createElement('span');
+      badge.className = 'ttt-player-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = mark;
+
+      var info = document.createElement('span');
+      info.className = 'ttt-player-info';
+
+      var name = document.createElement('span');
+      name.className = 'ttt-player-name';
+      name.textContent = player.name || 'Player';
+      name.title = player.name || 'Player';
+
+      var sub = document.createElement('span');
+      sub.className = 'ttt-player-sub';
+      var bits = [isYou ? 'You' : 'Opponent'];
+      if (player.connected === false) {
+        bits.push('Away');
+      } else if (isWinner) {
+        bits.push('Winner');
+      } else if (!over) {
+        bits.push(isActive ? 'Playing' : 'Waiting');
+      }
+      sub.textContent = bits.join(' · ');
+
+      info.appendChild(name);
+      info.appendChild(sub);
+      card.appendChild(badge);
+      card.appendChild(info);
+      container.appendChild(card);
+    });
+  }
+
+  var lastScoreKey = null;
+
+  /** Series score strip: <player wins> · Draws · <player wins>, plus games played. */
+  function renderScore(game, score) {
+    var container = document.getElementById('tttScore');
+    if (!container) {
+      return;
+    }
+    var players = game.players || [];
+    var wins = (score && score.wins) || {};
+    var draws = score && typeof score.draws === 'number' ? score.draws : 0;
+    var games = score && typeof score.gamesPlayed === 'number' ? score.gamesPlayed : 0;
+    var key = players
+      .map(function (player) {
+        return player.id + '=' + (wins[player.id] || 0);
+      })
+      .join('|')
+      + '>draws=' + draws + '>games=' + games;
+    if (key === lastScoreKey) {
+      return;
+    }
+    lastScoreKey = key;
+
+    container.innerHTML = '';
+    function cell(value, label, markClass) {
+      var wrap = document.createElement('div');
+      wrap.className = 'ttt-score-cell' + (markClass ? ' ' + markClass : '');
+      var num = document.createElement('span');
+      num.className = 'ttt-score-num';
+      num.textContent = String(value);
+      var text = document.createElement('span');
+      text.className = 'ttt-score-label';
+      text.textContent = label;
+      text.title = label;
+      wrap.appendChild(num);
+      wrap.appendChild(text);
+      return wrap;
+    }
+
+    var first = players[0];
+    var second = players[1];
+    if (first) {
+      container.appendChild(
+        cell(wins[first.id] || 0, (first.name || 'Player') + ' · ' + (first.mark || ''), 'score-' + String(first.mark || '').toLowerCase())
+      );
+    }
+    container.appendChild(cell(draws, 'Draws', 'score-draws'));
+    if (second) {
+      container.appendChild(
+        cell(wins[second.id] || 0, (second.name || 'Player') + ' · ' + (second.mark || ''), 'score-' + String(second.mark || '').toLowerCase())
+      );
+    }
+    var caption = document.createElement('p');
+    caption.className = 'ttt-score-caption';
+    caption.textContent = games === 1 ? '1 game played' : games + ' games played';
+    container.appendChild(caption);
+  }
+
+  function render(game, score) {
+    if (!game || !Array.isArray(game.board)) {
+      return;
+    }
+    renderScore(game, score);
+    var boardEl = ensureBoard(game);
+    if (!boardEl) {
+      return;
+    }
+    var ultimate = game.variant === 'ultimate';
+
+    var turn = document.getElementById('tttTurn');
+    var restart = document.getElementById('tttRestart');
+    var over = !!(game.winnerId || game.draw);
+    if (restart) {
+      // Fresh game is one click away once this one is decided.
+      restart.classList.toggle('hidden', !over);
+    }
+    var myTurn = !over && game.currentPlayerId === game.yourPlayerId;
+    renderPlayers(game);
+    var legal = {};
+    (game.legalCells || []).forEach(function (cell) {
+      legal[cell] = true;
+    });
+    var win = {};
+    (game.winningLine || []).forEach(function (cell) {
+      win[cell] = true;
+    });
+    var fading = {};
+    (game.fadingCells || []).forEach(function (cell) {
+      fading[cell] = true;
+    });
+
+    // Ultimate: the winning line lives on the meta board, while cells to
+    // highlight are the winning lines inside claimed local boards.
+    var metaWin = {};
+    if (ultimate) {
+      win = {};
+      (game.winningLine || []).forEach(function (boardIndex) {
+        metaWin[boardIndex] = true;
+      });
+      (game.localLines || []).forEach(function (line, boardIndex) {
+        (line || []).forEach(function (cellIndex) {
+          win[boardIndex * 9 + cellIndex] = true;
+        });
+      });
+      for (var lb = 0; lb < localBoards.length; lb++) {
+        var localWinner = (game.localWinners || [])[lb] || null;
+        var localFull = true;
+        for (var lc = 0; lc < 9; lc++) {
+          if (!game.board[lb * 9 + lc]) {
+            localFull = false;
+            break;
+          }
+        }
+        localBoards[lb].classList.toggle('is-active', !over && game.activeBoard === lb);
+        localBoards[lb].classList.toggle('is-won-x', localWinner === 'X');
+        localBoards[lb].classList.toggle('is-won-o', localWinner === 'O');
+        localBoards[lb].classList.toggle('is-drawn', !localWinner && localFull);
+        localBoards[lb].classList.toggle('is-meta-win', !!metaWin[lb]);
+        localOverlays[lb].textContent = localWinner || '';
+      }
+    }
+
+    if (turn) {
+      var turnClass = 'ttt-turn';
+      if (game.draw) {
+        turn.textContent = 'Draw — no winner';
+        turnClass += ' is-over';
+      } else if (game.winnerId) {
+        var winner = (game.players || []).find(function (p) {
+          return p.id === game.winnerId;
+        });
+        turn.textContent = (winner && winner.name ? winner.name : 'Someone') + ' wins';
+        turnClass += ' is-over is-win';
+      } else if (myTurn) {
+        turn.textContent = 'Your turn · ' + (game.yourMark || '');
+        turnClass += ' is-mine mark-' + String(game.yourMark || '').toLowerCase();
+      } else {
+        var current = (game.players || []).find(function (p) {
+          return p.id === game.currentPlayerId;
+        });
+        var currentMark = current && current.mark ? current.mark : '';
+        turn.textContent =
+          (current && current.name ? current.name : 'Opponent') + "'s turn"
+          + (currentMark ? ' · ' + currentMark : '');
+        turnClass += ' is-theirs mark-' + String(currentMark).toLowerCase();
+      }
+      if (ultimate && !over) {
+        turn.textContent += game.activeBoard === null || game.activeBoard === undefined
+          ? ' · any board'
+          : ' · ' + POSITIONS[game.activeBoard] + ' board';
+      }
+      turn.className = turnClass;
+    }
+
+    var cells = cellButtons;
+    for (var i = 0; i < cells.length; i++) {
+      var cellBtn = cells[i];
+      var mark = game.board[i] || '';
+      var prev = lastBoard ? lastBoard[i] || '' : mark;
+      cellBtn.textContent = mark;
+      cellBtn.classList.toggle('mark-x', mark === 'X');
+      cellBtn.classList.toggle('mark-o', mark === 'O');
+      cellBtn.classList.toggle('legal', !!legal[i]);
+      cellBtn.classList.toggle('win', !!win[i]);
+      cellBtn.classList.toggle('fading', !!fading[i]);
+      cellBtn.disabled = !legal[i];
+      var ariaLabel;
+      if (ultimate) {
+        var boardPos = POSITIONS[Math.floor(i / 9)];
+        var cellPos = POSITIONS[i % 9];
+        ariaLabel = mark
+          ? 'Board ' + boardPos + ', cell ' + cellPos + ': ' + mark
+          : 'Board ' + boardPos + ', empty cell ' + cellPos;
+      } else {
+        ariaLabel = mark
+          ? 'Cell ' + (i + 1) + ' ' + mark + (fading[i] ? ', vanishes on its owner\'s next move' : '')
+          : 'Empty cell ' + (i + 1);
+      }
+      cellBtn.setAttribute('aria-label', ariaLabel);
+      if (mark && mark !== prev) {
+        cellBtn.classList.remove('just-placed');
+        // Force reflow so the place animation can replay.
+        void cellBtn.offsetWidth;
+        cellBtn.classList.add('just-placed');
+      } else if (!mark) {
+        cellBtn.classList.remove('just-placed');
+      }
+    }
+    lastBoard = game.board.slice();
+  }
+
+  window.AnshinTicTacToe = {
+    bind: bind,
+    render: render,
+  };
+})();
+
+</script>
+  <script>
 /*
  * Standalone join page (dist/anshin-join.html). No server is needed: this script
  * opens the room's WebSocket directly. It stands in for the VS Code webview API and
@@ -3181,6 +4085,59 @@ body.gui-ultra .bluff-challenge {
   var socket = null;
   var connectTimer = null;
   var state = createMenuState();
+
+  // Resume support (mirrors the sidebar's RoomSession): the room holds a
+  // dropped seat for a grace window and lets us reclaim it with a token.
+  // sessionStorage survives a page refresh in the same tab, unlike memory.
+  var SESSION_KEY = 'anshin.browserSession';
+  var RECONNECT_WINDOW_MS = 110000;
+  var resumeToken = '';
+  var savedUrl = '';
+  var savedName = '';
+  var intentionalClose = false;
+  var reconnectTimer = null;
+  var reconnectDeadline = 0;
+  var resuming = false;
+
+  function rememberSession() {
+    if (!resumeToken || !savedUrl) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({ token: resumeToken, url: savedUrl, name: savedName })
+      );
+    } catch (err) {
+      // Storage unavailable (private mode etc.) — in-memory resume still works.
+    }
+  }
+
+  function loadSavedSession() {
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        return;
+      }
+      var saved = JSON.parse(raw);
+      if (saved && typeof saved.token === 'string' && typeof saved.url === 'string') {
+        resumeToken = saved.token;
+        savedUrl = saved.url;
+        savedName = typeof saved.name === 'string' ? saved.name : '';
+      }
+    } catch (err) {
+      // ignore malformed storage
+    }
+  }
+
+  function forgetSession() {
+    resumeToken = '';
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch (err) {
+      // ignore
+    }
+  }
 
   function createMenuState(status, guiMode) {
     return {
@@ -3197,6 +4154,7 @@ body.gui-ultra .bluff-challenge {
       selectedGame: DEFAULT_GAME,
       gameId: null,
       game: null,
+      score: null,
     };
   }
 
@@ -3254,6 +4212,19 @@ body.gui-ultra .bluff-challenge {
     if (!msg || typeof msg !== 'object') {
       return;
     }
+    if (typeof msg.resumeToken === 'string' && msg.resumeToken) {
+      resumeToken = msg.resumeToken;
+      rememberSession();
+    }
+    if (msg.type === 'lobby' || msg.type === 'state' || msg.type === 'gameOver') {
+      // Any real room state means we are (re)connected.
+      resuming = false;
+      reconnectDeadline = 0;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    }
     switch (msg.type) {
       case 'lobby': {
         var joinUrls = msg.joinUrls && msg.joinUrls.length > 0 ? msg.joinUrls : [msg.joinUrl];
@@ -3271,6 +4242,7 @@ body.gui-ultra .bluff-challenge {
           selectedGame: msg.game || DEFAULT_GAME,
           gameId: null,
           game: null,
+          score: null,
           status: away.length
             ? away.join(', ') + ' disconnected.'
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -3282,17 +4254,25 @@ body.gui-ultra .bluff-challenge {
           screen: 'game',
           gameId: msg.game,
           game: msg.state,
+          score: msg.score || state.score,
           status: statusOf(msg.state),
         });
         break;
       case 'gameOver': {
         var game = msg.state;
         var loserId = game && typeof game === 'object' && 'loserId' in game ? game.loserId : null;
-        var overStatus = loserId && statusOf(game) ? statusOf(game) : msg.winnerName + ' wins!';
+        var drawn = game && typeof game === 'object' && game.draw === true;
+        var overStatus =
+          loserId && statusOf(game)
+            ? statusOf(game)
+            : drawn || !msg.winnerName
+              ? statusOf(game) || 'Draw!'
+              : msg.winnerName + ' wins!';
         state = Object.assign({}, state, {
           screen: 'game',
           gameId: msg.game,
           game: game,
+          score: msg.score || state.score,
           status: overStatus,
         });
         break;
@@ -3305,6 +4285,7 @@ body.gui-ultra .bluff-challenge {
           youAreHost: false,
           gameId: null,
           game: null,
+          score: null,
           status: msg.status,
         });
         break;
@@ -3312,6 +4293,7 @@ body.gui-ultra .bluff-challenge {
         state = Object.assign({}, state, { status: msg.reason });
         break;
       case 'ended':
+        forgetSession();
         closeSocket();
         resetMenu(msg.reason || 'The room ended.');
         return;
@@ -3328,6 +4310,11 @@ body.gui-ultra .bluff-challenge {
   }
 
   function closeSocket() {
+    intentionalClose = true;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     clearTimeout(connectTimer);
     var ws = socket;
     socket = null;
@@ -3340,39 +4327,14 @@ body.gui-ultra .bluff-challenge {
     }
   }
 
-  function failJoin(text, ws) {
-    if (ws && socket === ws) {
-      closeSocket();
-    }
-    resetMenu(text);
-  }
-
-  function join(name, url) {
-    var trimmed = String(name || '').trim().slice(0, 24);
-    var joinUrl = String(url || '').trim();
-    if (!trimmed) {
-      setStatus('Enter a display name.');
-      return;
-    }
-    if (!isJoinUrl(joinUrl)) {
-      setStatus('URL must be ws:// or wss:// with a host (include ?t= from the host)');
-      return;
-    }
-
+  function connect(url, firstMessage, onFailed) {
     closeSocket();
-    state = Object.assign({}, state, {
-      yourName: trimmed,
-      youAreHost: false,
-      joinUrl: joinUrl,
-      status: 'Connecting…',
-    });
-    publish();
-
+    intentionalClose = false;
     var ws;
     try {
-      ws = new WebSocket(joinUrl);
+      ws = new WebSocket(url);
     } catch (err) {
-      failJoin('Join failed: ' + (err && err.message ? err.message : 'bad URL'));
+      onFailed('Join failed: ' + (err && err.message ? err.message : 'bad URL'));
       return;
     }
     socket = ws;
@@ -3380,7 +4342,11 @@ body.gui-ultra .bluff-challenge {
     var opened = false;
     connectTimer = setTimeout(function () {
       if (!opened) {
-        failJoin('Join failed: connection timed out.', ws);
+        try {
+          ws.close();
+        } catch (err) {
+          // ignore — onclose reports it
+        }
       }
     }, CONNECT_TIMEOUT_MS);
 
@@ -3390,7 +4356,7 @@ body.gui-ultra .bluff-challenge {
       }
       opened = true;
       clearTimeout(connectTimer);
-      send({ type: 'join', name: trimmed });
+      send(firstMessage);
     };
 
     ws.onmessage = function (event) {
@@ -3401,6 +4367,25 @@ body.gui-ultra .bluff-challenge {
       try {
         msg = JSON.parse(event.data);
       } catch (err) {
+        return;
+      }
+      // A resume the room no longer knows (seat expired) comes back as an
+      // error before any state. Treat it as a failed attempt, not a status.
+      if (resuming && msg.type === 'error') {
+        intentionalClose = true;
+        try {
+          ws.close();
+        } catch (err) {
+          // ignore
+        }
+        if (msg.reason === 'Already connected.' && Date.now() <= reconnectDeadline) {
+          // The old socket has not been reaped yet — wait and try again.
+          reconnectTimer = setTimeout(attemptResume, 1000);
+          return;
+        }
+        resuming = false;
+        forgetSession();
+        resetMenu('Your old seat is gone. Ask the host for the lobby, then Join room again.');
         return;
       }
       onRoomMessage(msg);
@@ -3416,12 +4401,96 @@ body.gui-ultra .bluff-challenge {
         return;
       }
       socket = null;
-      if (!opened) {
-        resetMenu('Join failed: could not reach the room. Check the URL and that the host is online.');
+      if (intentionalClose) {
         return;
       }
-      resetMenu('Disconnected' + (event && event.reason ? ': ' + event.reason : '.'));
+      if (!opened) {
+        onFailed('Join failed: could not reach the room. Check the URL and that the host is online.');
+        return;
+      }
+      // Unexpected drop (tab slept, network blink): try to reclaim the seat
+      // instead of dumping the player back at the menu.
+      startReconnect();
     };
+  }
+
+  function startReconnect() {
+    if (resuming) {
+      return;
+    }
+    if (!resumeToken || !savedUrl) {
+      resetMenu('Disconnected.');
+      return;
+    }
+    resuming = true;
+    reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+    setStatus('Disconnected — reconnecting…');
+    attemptResume();
+  }
+
+  function attemptResume() {
+    if (!resuming) {
+      return;
+    }
+    if (Date.now() > reconnectDeadline) {
+      resuming = false;
+      forgetSession();
+      resetMenu('Could not reconnect in time. Your seat was given up — rejoin from the lobby.');
+      return;
+    }
+    setStatus('Disconnected — reconnecting…');
+    connect(savedUrl, { type: 'resume', token: resumeToken }, function () {
+      // Socket never opened (host asleep/offline): keep trying for a while.
+      if (resuming && Date.now() <= reconnectDeadline) {
+        reconnectTimer = setTimeout(attemptResume, 1000);
+      } else if (resuming) {
+        resuming = false;
+        forgetSession();
+        resetMenu('Could not reconnect in time. Your seat was given up — rejoin from the lobby.');
+      }
+    });
+  }
+
+  function join(name, url) {
+    var trimmed = String(name || '').trim().slice(0, 24);
+    var joinUrl = String(url || '').trim();
+    if (!trimmed) {
+      setStatus('Enter a display name.');
+      return;
+    }
+    if (!isJoinUrl(joinUrl)) {
+      setStatus('URL must be ws:// or wss:// with a host (include ?t= from the host)');
+      return;
+    }
+
+    // If we still hold a seat at this URL, the Join button means "put me
+    // back in my game", not "add me as a new player" (which the room would
+    // just park as a waiter mid-game anyway).
+    if (resumeToken && savedUrl === joinUrl) {
+      savedName = trimmed;
+      rememberSession();
+      state = Object.assign({}, state, { yourName: trimmed, joinUrl: joinUrl });
+      reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+      resuming = true;
+      setStatus('Reconnecting to your game…');
+      attemptResume();
+      return;
+    }
+
+    forgetSession();
+    resuming = false;
+    savedUrl = joinUrl;
+    savedName = trimmed;
+    state = Object.assign({}, state, {
+      yourName: trimmed,
+      youAreHost: false,
+      joinUrl: joinUrl,
+      status: 'Connecting…',
+    });
+    publish();
+    connect(joinUrl, { type: 'join', name: trimmed }, function (reason) {
+      resetMenu(reason);
+    });
   }
 
   /** Messages posted by the UI (uno.js, ludo.js, bluff.js). */
@@ -3448,7 +4517,13 @@ body.gui-ultra .bluff-challenge {
       case 'action':
         send({ type: 'action', action: message.action });
         break;
+      case 'restart':
+        send({ type: 'restart' });
+        break;
       case 'leave':
+        send({ type: 'leave' });
+        forgetSession();
+        resuming = false;
         closeSocket();
         resetMenu('Left the room.');
         break;
@@ -3456,6 +4531,22 @@ body.gui-ultra .bluff-challenge {
         // setGame, startGame and copyJoinUrl are host-only or handled by the page.
         break;
     }
+  }
+
+  // After a refresh, try to reclaim the seat we held before reloading.
+  loadSavedSession();
+  if (resumeToken && savedUrl) {
+    state = Object.assign({}, state, {
+      yourName: savedName,
+      joinUrl: savedUrl,
+      screen: 'lobby',
+      status: 'Rejoining your game…',
+    });
+    resuming = true;
+    reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+    // uno.js posts 'ready' once it loads; publish() also happens then. The
+    // resume attempt itself can start right away.
+    attemptResume();
   }
 
   window.acquireVsCodeApi = function () {
@@ -3502,8 +4593,11 @@ body.gui-ultra .bluff-challenge {
   const stackDrawsInput = document.getElementById('stackDrawsInput');
   const blockadesInput = document.getElementById('blockadesInput');
   const bluffClaimModeSelect = document.getElementById('bluffClaimModeSelect');
+  const tttVariantSelect = document.getElementById('tttVariantSelect');
+  const tttVariantSummary = document.getElementById('tttVariantSummary');
   const ludoScreen = document.getElementById('ludoScreen');
   const bluffScreen = document.getElementById('bluffScreen');
+  const tictactoeScreen = document.getElementById('tictactoeScreen');
   const leaveLobbyBtn = document.getElementById('leaveLobbyBtn');
   const lobbyStatus = document.getElementById('lobbyStatus');
   const discardEl = document.getElementById('discard');
@@ -3597,6 +4691,25 @@ body.gui-ultra .bluff-challenge {
     });
   }
 
+  if (window.AnshinTicTacToe) {
+    window.AnshinTicTacToe.bind(function (message) {
+      vscode.postMessage(message);
+    });
+  }
+
+  function syncTttVariantSummary() {
+    if (!tttVariantSelect || !tttVariantSummary) {
+      return;
+    }
+    var option = tttVariantSelect.options[tttVariantSelect.selectedIndex];
+    tttVariantSummary.textContent = option && option.dataset.summary ? option.dataset.summary : '';
+  }
+
+  if (tttVariantSelect) {
+    tttVariantSelect.addEventListener('change', syncTttVariantSummary);
+    syncTttVariantSummary();
+  }
+
   if (gameSelect) {
     gameSelect.addEventListener('change', function () {
       pendingGame = gameSelect.value;
@@ -3628,6 +4741,10 @@ body.gui-ultra .bluff-challenge {
     if (bluffClaimModeSelect && bluffClaimModeSelect.value === 'next') {
       claimMode = 'next';
     }
+    var variant = 'classic';
+    if (tttVariantSelect && tttVariantSelect.value) {
+      variant = tttVariantSelect.value;
+    }
     vscode.postMessage({ type: 'setGame', game: game });
     vscode.postMessage({
       type: 'startGame',
@@ -3638,6 +4755,7 @@ body.gui-ultra .bluff-challenge {
       stackDraws: !!(stackDrawsInput && stackDrawsInput.checked),
       blockades: !!(blockadesInput && blockadesInput.checked),
       claimMode: claimMode,
+      variant: variant,
     });
   });
 
@@ -3780,20 +4898,27 @@ body.gui-ultra .bluff-challenge {
     if (game && Array.isArray(game.tokens) && game.awaiting) {
       return 'ludo';
     }
+    if (game && Array.isArray(game.board) && typeof game.yourMark !== 'undefined') {
+      return 'tictactoe';
+    }
     return state.gameId || null;
   }
 
   function showScreen(screen, gameId) {
     var ludo = screen === 'game' && gameId === 'ludo';
     var bluff = screen === 'game' && gameId === 'bluff';
+    var ttt = screen === 'game' && gameId === 'tictactoe';
     menuScreen.classList.toggle('hidden', screen !== 'menu');
     lobbyScreen.classList.toggle('hidden', screen !== 'lobby');
-    gameScreen.classList.toggle('hidden', screen !== 'game' || ludo || bluff);
+    gameScreen.classList.toggle('hidden', screen !== 'game' || ludo || bluff || ttt);
     if (ludoScreen) {
       ludoScreen.classList.toggle('hidden', !ludo);
     }
     if (bluffScreen) {
       bluffScreen.classList.toggle('hidden', !bluff);
+    }
+    if (tictactoeScreen) {
+      tictactoeScreen.classList.toggle('hidden', !ttt);
     }
   }
 
@@ -3809,6 +4934,10 @@ body.gui-ultra .bluff-challenge {
     }
     if (gid === 'bluff' && window.AnshinBluff) {
       window.AnshinBluff.render(rendered.game);
+      return;
+    }
+    if (gid === 'tictactoe' && window.AnshinTicTacToe) {
+      window.AnshinTicTacToe.render(rendered.game, rendered.score);
       return;
     }
     renderTurnLine(rendered.game, normalizeMode(rendered.guiMode) === 'ultra', rendered.yourName);
@@ -3832,7 +4961,7 @@ body.gui-ultra .bluff-challenge {
     if (unoDockBar) {
       unoDockBar.classList.toggle(
         'hidden',
-        state.screen !== 'game' || gid === 'ludo' || gid === 'bluff'
+        state.screen !== 'game' || gid === 'ludo' || gid === 'bluff' || gid === 'tictactoe'
       );
     }
 
@@ -3901,6 +5030,16 @@ body.gui-ultra .bluff-challenge {
         window.AnshinBluff.render(state.game);
       } else if (statusEl) {
         statusEl.textContent = 'Bluff UI failed to load. Reload the Anshin view (or Ctrl+F5 the Extension Host).';
+      }
+      return;
+    }
+
+    if (gid === 'tictactoe') {
+      appTitleEl.textContent = 'Anshin · Tic Tac Toe';
+      if (window.AnshinTicTacToe) {
+        window.AnshinTicTacToe.render(state.game, state.score);
+      } else if (statusEl) {
+        statusEl.textContent = 'Tic Tac Toe UI failed to load. Reload the Anshin view.';
       }
       return;
     }

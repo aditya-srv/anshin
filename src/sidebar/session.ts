@@ -63,6 +63,10 @@ export class RoomSession {
     this.client?.start(options);
   }
 
+  restart(): void {
+    this.client?.restart();
+  }
+
   action(action: GameAction): void {
     this.client?.action(action);
   }
@@ -150,7 +154,7 @@ export class RoomSession {
     this.retrying = true;
     const token = this.resumeToken;
     const url = this.connectedUrl;
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + 110_000;
     this.onStatus('Reconnecting…');
     try {
       while (this.allowRetry && Date.now() < deadline) {

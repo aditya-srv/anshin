@@ -1,11 +1,12 @@
 import { bluffModule } from '../bluff/module';
 import { ludoModule } from '../ludo/module';
+import { ticTacToeModule } from '../tictactoe/module';
 import { unoModule } from '../uno/module';
 import { GameModule } from './types';
 
 export const DEFAULT_GAME_ID = 'uno';
 
-const MODULES: readonly GameModule[] = [unoModule, ludoModule, bluffModule];
+const MODULES: readonly GameModule[] = [unoModule, ludoModule, bluffModule, ticTacToeModule];
 
 export function listGames(): GameModule[] {
   return [...MODULES];

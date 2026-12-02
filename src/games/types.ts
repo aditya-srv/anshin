@@ -28,6 +28,11 @@ export interface GameModule<TSession = unknown, TState = unknown> {
   maxPlayers: number;
   /** When false, the room does not arm a turn timer. Defaults to true. */
   turnClock?: boolean;
+  /**
+   * When true, the room stays on the finished screen after a win/draw
+   * (no automatic return to the lobby) until a player restarts the match.
+   */
+  rematch?: boolean;
   create(players: GamePlayer[], random: () => number, options: GameOptions): TSession;
   apply(session: TSession, playerId: string, action: GameAction): ApplyResult<TSession>;
   onTimeout(session: TSession, playerId: string, random: () => number): TSession;
@@ -36,6 +41,8 @@ export interface GameModule<TSession = unknown, TState = unknown> {
   /** Always advance past the current player (clear phase locks). Used when that seat is disconnected. */
   forcePassTurn(session: TSession): TSession;
   winner(session: TSession): { id: string; name: string } | null;
+  /** When true, the room ends the match as a draw (no winner). */
+  drawn?(session: TSession): boolean;
   currentPlayerId(session: TSession): string;
   setStatus(session: TSession, status: string): TSession;
   playerIds(session: TSession): string[];

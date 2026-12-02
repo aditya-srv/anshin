@@ -6,6 +6,7 @@ export type ClientMessage =
   | { type: 'leave' }
   | { type: 'setGame'; game: string }
   | { type: 'start'; options?: GameOptions }
+  | { type: 'restart' }
   | { type: 'action'; action: GameAction };
 
 export interface LobbyPlayer {
@@ -13,6 +14,14 @@ export interface LobbyPlayer {
   name: string;
   isHost: boolean;
   connected: boolean;
+}
+
+/** Series score for rematchable games, counted by the room across restarts. */
+export interface MatchScore {
+  gamesPlayed: number;
+  draws: number;
+  /** Wins keyed by player id. */
+  wins: Record<string, number>;
 }
 
 export type ServerMessage =
@@ -31,14 +40,17 @@ export type ServerMessage =
       type: 'state';
       game: string;
       state: unknown;
+      score?: MatchScore;
       resumeToken?: string;
     }
   | {
       type: 'gameOver';
       game: string;
       state: unknown;
-      winnerId: string;
-      winnerName: string;
+      score?: MatchScore;
+      /** Null when the match ended in a draw. */
+      winnerId: string | null;
+      winnerName: string | null;
       resumeToken?: string;
     }
   | { type: 'waiting'; status: string }
@@ -88,6 +100,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     }
     case 'start':
       return parseStart(data);
+    case 'restart':
+      return { type: 'restart' };
     case 'action': {
       const action = (data as { action?: unknown }).action;
       if (!isAction(action)) {

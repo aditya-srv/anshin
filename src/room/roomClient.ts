@@ -138,6 +138,10 @@ export class RoomClient {
     this.send({ type: 'start', options });
   }
 
+  restart(): void {
+    this.send({ type: 'restart' });
+  }
+
   action(action: GameAction): void {
     this.send({ type: 'action', action });
   }

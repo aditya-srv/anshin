@@ -748,8 +748,114 @@ describe('RoomServer', () => {
       if (startedHand.type === 'state') {
         assert.strictEqual(startedHand.game, 'bluff');
         const state = startedHand.state as { hand: unknown[]; opponents: { cardCount: number }[] };
-        assert.strictEqual(state.hand.length + state.opponents[0].cardCount, 104);
+        assert.strictEqual(state.hand.length + state.opponents[0].cardCount, 108);
       }
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('fans out table reactions during an active Bluff game', async () => {
+    const server = await started({ persistent: true });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const boxes = sockets.map((ws) => new Inbox(ws));
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await boxes[0].until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await boxes[0].until('lobby');
+
+      send(sockets[0], { type: 'start', options: { game: 'bluff' } });
+      await boxes[0].until('state');
+      await boxes[1].until('state');
+
+      send(sockets[0], { type: 'react', kind: 'nice' });
+      const a = await boxes[0].until('reaction');
+      const b = await boxes[1].until('reaction');
+      assert.strictEqual(a.type, 'reaction');
+      assert.strictEqual(b.type, 'reaction');
+      if (a.type === 'reaction' && b.type === 'reaction') {
+        assert.strictEqual(a.kind, 'nice');
+        assert.strictEqual(b.kind, 'nice');
+        assert.strictEqual(a.playerName, 'Ada');
+        assert.strictEqual(b.playerName, 'Ada');
+      }
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('ignores table reactions when the active game is not Bluff', async () => {
+    const server = await started({ persistent: true, turnMs: 5_000 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const boxes = sockets.map((ws) => new Inbox(ws));
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      await boxes[0].until('lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await boxes[0].until('lobby');
+
+      send(sockets[0], { type: 'start', options: { game: 'uno' } });
+      await boxes[0].until('state');
+      await boxes[1].until('state');
+
+      send(sockets[0], { type: 'react', kind: 'laugh' });
+      await assert.rejects(boxes[0].until('reaction', 200), /timeout/);
+    } finally {
+      for (const ws of sockets) {
+        ws.close();
+      }
+      await server.dispose();
+    }
+  });
+
+  it('force-passes the current Bluff seat when the turn clock expires', async () => {
+    const server = await started({ persistent: true, turnMs: 40 });
+    const sockets = await Promise.all([
+      connect(server.getJoinUrl()),
+      connect(server.getJoinUrl()),
+    ]);
+    try {
+      const boxes = sockets.map((ws) => new Inbox(ws));
+      send(sockets[0], { type: 'join', name: 'Ada' });
+      const lobby0 = await boxes[0].until('lobby');
+      assert.strictEqual(lobby0.type, 'lobby');
+      send(sockets[1], { type: 'join', name: 'Bea' });
+      await boxes[0].until('lobby');
+
+      send(sockets[0], { type: 'start', options: { game: 'bluff' } });
+      const first = await boxes[0].until('state');
+      assert.strictEqual(first.type, 'state');
+      if (first.type !== 'state') {
+        return;
+      }
+      const before = first.state as {
+        currentPlayerId: string;
+        yourPlayerId: string;
+        turnDeadline: number | null;
+      };
+      assert.ok(typeof before.turnDeadline === 'number');
+
+      const timed = await boxes[0].until('state', 2000);
+      assert.strictEqual(timed.type, 'state');
+      if (timed.type !== 'state') {
+        return;
+      }
+      const after = timed.state as { currentPlayerId: string; status: string };
+      assert.notStrictEqual(after.currentPlayerId, before.currentPlayerId);
+      assert.match(after.status, /timed out|passed|turn/i);
     } finally {
       for (const ws of sockets) {
         ws.close();

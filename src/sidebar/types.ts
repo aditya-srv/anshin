@@ -1,7 +1,7 @@
 import { BluffPublicState } from '../bluff/types';
 import { GameAction } from '../games/types';
 import { LudoPublicState } from '../ludo/types';
-import { LobbyPlayer, MatchScore } from '../room/protocol';
+import { LobbyPlayer, MatchScore, ReactionKind } from '../room/protocol';
 import { TicTacToePublicState } from '../tictactoe/shared/types';
 import { PersonalizedState } from '../uno/types';
 
@@ -45,6 +45,7 @@ export type IncomingMessage =
   | { type: 'leave' }
   | { type: 'restart' }
   | { type: 'action'; action: GameAction }
+  | { type: 'react'; kind: ReactionKind }
   | { type: 'copyJoinUrl' }
   | { type: 'setGuiMode'; mode: GuiMode };
 

@@ -1,6 +1,6 @@
 import { GameAction, GameOptions } from '../games/types';
 import { DEFAULT_ROOM_PORT } from '../room/lan';
-import { ServerMessage } from '../room/protocol';
+import { ReactionKind, ServerMessage } from '../room/protocol';
 import { RoomClient } from '../room/roomClient';
 import { RoomServer } from '../room/roomServer';
 import { appendRoomToken } from '../room/urlAuth';
@@ -69,6 +69,10 @@ export class RoomSession {
 
   action(action: GameAction): void {
     this.client?.action(action);
+  }
+
+  react(kind: ReactionKind): void {
+    this.client?.react(kind);
   }
 
   leaveSocket(): void {

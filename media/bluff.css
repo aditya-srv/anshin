@@ -58,6 +58,7 @@
 }
 
 .bluff-table {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -116,6 +117,102 @@
 
 .bluff-card.red {
   color: #c54646;
+}
+
+.bluff-card.joker {
+  color: var(--vscode-foreground, #ccc);
+  background: color-mix(in srgb, var(--vscode-button-background, #0e639c) 18%, var(--vscode-editor-background, #1e1e1e));
+  font-weight: 700;
+}
+
+.bluff-reactions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.bluff-react-btn {
+  margin: 0;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.15));
+}
+
+.bluff-react-btn:hover {
+  border-color: var(--vscode-focusBorder, #007fd4);
+}
+
+.bluff-reaction-ping {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--vscode-editor-background, #1e1e1e);
+  border: 1px solid var(--vscode-focusBorder, #007fd4);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bluff-ping-fade 2s ease forwards;
+}
+
+.bluff-reaction-ping.hidden {
+  display: none;
+}
+
+@keyframes bluff-ping-fade {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.bluff-stats {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.bluff-stats.hidden {
+  display: none;
+}
+
+.bluff-stats h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.bluff-stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.bluff-stats-row strong {
+  font-weight: 600;
 }
 
 .bluff-card button,

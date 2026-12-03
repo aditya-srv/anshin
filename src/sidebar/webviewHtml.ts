@@ -5,7 +5,7 @@ import { buildSidebarHtml } from './html';
  * Bust webview script/style caches when media/protocol changes.
  * Bump MEDIA_REV when shipping fixes under the same package version (e.g. 0.0.12).
  */
-const MEDIA_REV = '15l';
+const MEDIA_REV = '17';
 
 function mediaUri(
   webview: vscode.Webview,

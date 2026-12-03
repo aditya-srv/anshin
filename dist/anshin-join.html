@@ -1499,6 +1499,7 @@ body.gui-high .ludo-dice {
 }
 
 .bluff-table {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1557,6 +1558,102 @@ body.gui-high .ludo-dice {
 
 .bluff-card.red {
   color: #c54646;
+}
+
+.bluff-card.joker {
+  color: var(--vscode-foreground, #ccc);
+  background: color-mix(in srgb, var(--vscode-button-background, #0e639c) 18%, var(--vscode-editor-background, #1e1e1e));
+  font-weight: 700;
+}
+
+.bluff-reactions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.bluff-react-btn {
+  margin: 0;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.15));
+}
+
+.bluff-react-btn:hover {
+  border-color: var(--vscode-focusBorder, #007fd4);
+}
+
+.bluff-reaction-ping {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--vscode-editor-background, #1e1e1e);
+  border: 1px solid var(--vscode-focusBorder, #007fd4);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bluff-ping-fade 2s ease forwards;
+}
+
+.bluff-reaction-ping.hidden {
+  display: none;
+}
+
+@keyframes bluff-ping-fade {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.bluff-stats {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.bluff-stats.hidden {
+  display: none;
+}
+
+.bluff-stats h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.bluff-stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.bluff-stats-row strong {
+  font-weight: 600;
 }
 
 .bluff-card button,
@@ -2446,7 +2543,15 @@ body.gui-high .ttt-cell.legal:hover {
         <div id="bluffPile" class="bluff-pile"></div>
         <p id="bluffClaim" class="bluff-claim"></p>
         <p id="bluffTableStatus" class="status"></p>
+        <div id="bluffReactions" class="bluff-reactions" role="group" aria-label="Table reactions">
+          <button type="button" class="bluff-react-btn" data-kind="suspicious" title="Suspicious">👀</button>
+          <button type="button" class="bluff-react-btn" data-kind="laugh" title="Laugh">😂</button>
+          <button type="button" class="bluff-react-btn" data-kind="nice" title="Nice">🔥</button>
+          <button type="button" class="bluff-react-btn" data-kind="clap" title="Clap">👏</button>
+        </div>
+        <div id="bluffReactionPing" class="bluff-reaction-ping hidden" aria-live="polite"></div>
       </section>
+      <section id="bluffStats" class="bluff-stats hidden" aria-label="Bluff stats"></section>
       <section class="bluff-hand-section">
         <div class="seat-label"><span id="bluffYouLabel">You</span><span id="bluffYouCount" class="seat-count"></span></div>
         <p id="bluffRankLock" class="bluff-rank-lock hidden" aria-live="polite"></p>
@@ -3162,11 +3267,20 @@ body.gui-high .ttt-cell.legal:hover {
     'King',
   ];
 
+  var reactionLabels = {
+    suspicious: '👀',
+    laugh: '😂',
+    nice: '🔥',
+    clap: '👏',
+  };
+  var reactionPingTimer = null;
+
   function shortRankLabel(rank) {
     if (rank === 'Ace') return 'A';
     if (rank === 'Jack') return 'J';
     if (rank === 'Queen') return 'Q';
     if (rank === 'King') return 'K';
+    if (rank === 'Joker') return 'JK';
     return String(rank);
   }
 
@@ -3213,12 +3327,16 @@ body.gui-high .ttt-cell.legal:hover {
       return null;
     }
     // Cards still in the upper pile → rank stays frozen for every player
-    // until a challenge takes those cards.
+    // until a challenge takes those cards. Prefer the server lock; for
+    // claimMode next, never fall back to the previous declared rank.
     if (!(game.discardCount > 0)) {
       return null;
     }
     if (typeof game.claimedRank === 'string' && game.claimedRank) {
       return game.claimedRank;
+    }
+    if (game.claimMode === 'next') {
+      return null;
     }
     if (game.lastPlay && typeof game.lastPlay.declaredRank === 'string') {
       return game.lastPlay.declaredRank;
@@ -3407,6 +3525,22 @@ body.gui-high .ttt-cell.legal:hover {
         }
       });
     }
+
+    var reactRoot = document.getElementById('bluffReactions');
+    if (reactRoot && !reactRoot.dataset.bound) {
+      reactRoot.dataset.bound = '1';
+      reactRoot.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!target || !target.closest) {
+          return;
+        }
+        var btn = target.closest('.bluff-react-btn');
+        if (!btn || !btn.dataset.kind) {
+          return;
+        }
+        post({ type: 'react', kind: btn.dataset.kind });
+      });
+    }
   }
 
   function suitSymbol(suit) {
@@ -3414,6 +3548,7 @@ body.gui-high .ttt-cell.legal:hover {
     if (suit === 'diamonds') return '♦';
     if (suit === 'clubs') return '♣';
     if (suit === 'spades') return '♠';
+    if (suit === 'joker') return '★';
     return '';
   }
 
@@ -3430,13 +3565,15 @@ body.gui-high .ttt-cell.legal:hover {
     if (interactive) {
       el.type = 'button';
     }
-    el.className = 'bluff-card' + (isRed(card.suit) ? ' red' : '');
+    var isJoker = card.rank === 'Joker' || card.suit === 'joker';
+    el.className =
+      'bluff-card' + (isJoker ? ' joker' : isRed(card.suit) ? ' red' : '');
     el.dataset.cardId = card.id;
     el.innerHTML =
       '<span>' +
       shortRank(card.rank) +
       '</span><span>' +
-      suitSymbol(card.suit) +
+      (isJoker ? '★' : suitSymbol(card.suit)) +
       '</span>';
     if (interactive) {
       if (selected[card.id]) {
@@ -3594,14 +3731,13 @@ body.gui-high .ttt-cell.legal:hover {
       title.textContent = game.lastChallenge.wasBluff ? 'Bluff caught' : 'Wrong challenge';
     }
     if (msg) {
-      msg.textContent =
-        game.lastChallenge.message +
-        ' Checked 1 of ' +
-        game.lastChallenge.quantity +
-        ' claimed ' +
-        game.lastChallenge.declaredRank +
-        (game.lastChallenge.quantity === 1 ? '' : 's') +
-        '.';
+      var qty = game.lastChallenge.quantity;
+      var rank = game.lastChallenge.declaredRank;
+      var plural = qty === 1 ? '' : 's';
+      var detail = game.lastChallenge.wasBluff
+        ? ' Checked 1 of ' + qty + ' claimed ' + rank + plural + '.'
+        : ' Revealed all ' + qty + ' claimed ' + rank + plural + '.';
+      msg.textContent = game.lastChallenge.message + detail;
     }
     if (cards) {
       cards.innerHTML = '';
@@ -3609,6 +3745,65 @@ body.gui-high .ttt-cell.legal:hover {
         cards.appendChild(faceCard(card, false));
       });
     }
+  }
+
+  function renderStats(game) {
+    var root = document.getElementById('bluffStats');
+    if (!root) {
+      return;
+    }
+    if (!game.winnerId || !game.stats || !game.stats.length) {
+      root.classList.add('hidden');
+      root.innerHTML = '';
+      return;
+    }
+    root.classList.remove('hidden');
+    var html = '<h3>Bluff stats</h3>';
+    game.stats.forEach(function (row) {
+      html +=
+        '<div class="bluff-stats-row"><strong></strong><span></span></div>';
+    });
+    root.innerHTML = html;
+    var rows = root.querySelectorAll('.bluff-stats-row');
+    game.stats.forEach(function (row, index) {
+      var el = rows[index];
+      if (!el) {
+        return;
+      }
+      el.querySelector('strong').textContent = row.name;
+      el.querySelector('span').textContent =
+        'Bluffs exposed ' +
+        row.bluffsCaught +
+        ' · Successful calls ' +
+        row.successfulChallenges +
+        ' · Wrong calls ' +
+        row.wrongChallenges;
+    });
+  }
+
+  function showReaction(msg) {
+    var screen = document.getElementById('bluffScreen');
+    if (screen && screen.classList.contains('hidden')) {
+      return;
+    }
+    var ping = document.getElementById('bluffReactionPing');
+    if (!ping || !msg) {
+      return;
+    }
+    var emoji = reactionLabels[msg.kind] || '✨';
+    ping.textContent = (msg.playerName || 'Someone') + ' ' + emoji;
+    ping.classList.remove('hidden');
+    // Restart CSS animation.
+    ping.style.animation = 'none';
+    void ping.offsetWidth;
+    ping.style.animation = '';
+    if (reactionPingTimer) {
+      clearTimeout(reactionPingTimer);
+    }
+    reactionPingTimer = setTimeout(function () {
+      ping.classList.add('hidden');
+      reactionPingTimer = null;
+    }, 2000);
   }
 
   function render(game) {
@@ -3626,6 +3821,7 @@ body.gui-high .ttt-cell.legal:hover {
     paintRankButtons(myTurn, lockedRank, game.claimMode);
     renderHand(game, myTurn);
     renderReveal(game);
+    renderStats(game);
 
     var play = document.getElementById('bluffPlay');
     var pass = document.getElementById('bluffPass');
@@ -3633,6 +3829,7 @@ body.gui-high .ttt-cell.legal:hover {
     var status = document.getElementById('bluffStatus');
     var tableStatus = document.getElementById('bluffTableStatus');
     var selectedLine = document.getElementById('bluffSelected');
+    var reactRoot = document.getElementById('bluffReactions');
     var selectedCount = Object.keys(selected).length;
 
     if (play) {
@@ -3644,6 +3841,9 @@ body.gui-high .ttt-cell.legal:hover {
     }
     if (challenge) {
       challenge.disabled = !game.canChallenge;
+    }
+    if (reactRoot) {
+      reactRoot.classList.toggle('hidden', !!game.winnerId);
     }
     if (selectedLine) {
       var parts = [];
@@ -3657,12 +3857,20 @@ body.gui-high .ttt-cell.legal:hover {
       }
       selectedLine.textContent = parts.join(' · ');
     }
+    var statusText = game.status || '';
+    if (game.turnDeadline && !game.winnerId) {
+      var left = Math.max(0, Math.ceil((game.turnDeadline - Date.now()) / 1000));
+      statusText = statusText ? statusText + ' · ' + left + 's' : left + 's left';
+    }
     if (status) {
-      status.textContent = game.status || '';
+      status.textContent = statusText;
     }
     if (tableStatus) {
       if (game.winnerId) {
         tableStatus.textContent = game.loserId ? 'Last player loses' : 'Game over';
+      } else if (game.turnDeadline) {
+        var secs = Math.max(0, Math.ceil((game.turnDeadline - Date.now()) / 1000));
+        tableStatus.textContent = (myTurn ? 'Your move' : 'Waiting…') + ' · ' + secs + 's';
       } else {
         tableStatus.textContent = myTurn ? 'Your move' : 'Waiting…';
       }
@@ -3672,6 +3880,7 @@ body.gui-high .ttt-cell.legal:hover {
   window.AnshinBluff = {
     bind: bind,
     render: render,
+    showReaction: showReaction,
   };
 })();
 
@@ -4297,6 +4506,15 @@ body.gui-high .ttt-cell.legal:hover {
         closeSocket();
         resetMenu(msg.reason || 'The room ended.');
         return;
+      case 'reaction':
+        if (
+          state.gameId === 'bluff' &&
+          window.AnshinBluff &&
+          typeof window.AnshinBluff.showReaction === 'function'
+        ) {
+          window.AnshinBluff.showReaction(msg);
+        }
+        return;
       default:
         return;
     }
@@ -4516,6 +4734,9 @@ body.gui-high .ttt-cell.legal:hover {
         break;
       case 'action':
         send({ type: 'action', action: message.action });
+        break;
+      case 'react':
+        send({ type: 'react', kind: message.kind });
         break;
       case 'restart':
         send({ type: 'restart' });
@@ -4834,7 +5055,21 @@ body.gui-high .ttt-cell.legal:hover {
 
   window.addEventListener('message', function (event) {
     const message = event.data;
-    if (!message || message.type !== 'ui') {
+    if (!message) {
+      return;
+    }
+    if (message.type === 'reaction') {
+      if (
+        rendered &&
+        rendered.gameId === 'bluff' &&
+        window.AnshinBluff &&
+        typeof window.AnshinBluff.showReaction === 'function'
+      ) {
+        window.AnshinBluff.showReaction(message);
+      }
+      return;
+    }
+    if (message.type !== 'ui') {
       return;
     }
     render(message.state);

@@ -3,7 +3,14 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { DEFAULT_GAME_ID, getGame, roomSeatCap } from '../games/registry';
 import { GameAction, GameModule, GameOptions, PersonalizeContext } from '../games/types';
 import { formatJoinUrls, getLanIPv4s, DEFAULT_ROOM_PORT } from './lan';
-import { ClientMessage, LobbyPlayer, MatchScore, parseClientMessage, ServerMessage } from './protocol';
+import {
+  ClientMessage,
+  LobbyPlayer,
+  MatchScore,
+  parseClientMessage,
+  ReactionKind,
+  ServerMessage,
+} from './protocol';
 import {
   appendRoomToken,
   extractRoomTokenFromUrl,
@@ -108,6 +115,8 @@ export class RoomServer {
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private turnDeadline: number | null = null;
   private turnToken = 0;
+  /** Per-seat last reaction timestamp for a light spam throttle. */
+  private lastReactAt = new Map<string, number>();
 
   private constructor(
     httpServer: http.Server,
@@ -415,6 +424,9 @@ export class RoomServer {
       case 'action':
         this.handleAction(ws, msg.action);
         break;
+      case 'react':
+        this.handleReact(ws, msg.kind);
+        break;
       case 'leave':
         this.intentionalLeave.add(ws);
         ws.close();
@@ -696,6 +708,29 @@ export class RoomServer {
       return;
     }
     this.broadcastGame();
+  }
+
+  private handleReact(ws: WebSocket, kind: ReactionKind): void {
+    const seat = this.seatFor(ws);
+    if (!seat || this.phase !== 'playing' || this.active?.id !== 'bluff') {
+      return;
+    }
+    const now = Date.now();
+    const last = this.lastReactAt.get(seat.id) ?? 0;
+    if (now - last < 1000) {
+      return;
+    }
+    this.lastReactAt.set(seat.id, now);
+    const msg: ServerMessage = {
+      type: 'reaction',
+      playerId: seat.id,
+      playerName: seat.name,
+      kind,
+      at: now,
+    };
+    for (const other of this.seats.values()) {
+      this.send(other.ws, msg);
+    }
   }
 
   private handleDisconnect(ws: WebSocket): void {
@@ -1118,6 +1153,7 @@ export class RoomServer {
   private clearSession(): void {
     this.active = null;
     this.session = null;
+    this.lastReactAt.clear();
   }
 
   private seatLimit(): number {

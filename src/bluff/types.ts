@@ -13,7 +13,10 @@ export type BluffRank =
   | 'Queen'
   | 'King';
 
-export type BluffSuit = 'hearts' | 'diamonds' | 'clubs' | 'spades';
+/** Declared claim ranks stay Ace–King; jokers are wild card ranks only. */
+export type BluffCardRank = BluffRank | 'Joker';
+
+export type BluffSuit = 'hearts' | 'diamonds' | 'clubs' | 'spades' | 'joker';
 
 export const BLUFF_RANKS: readonly BluffRank[] = [
   'Ace',
@@ -35,14 +38,21 @@ export const BLUFF_SUITS: readonly BluffSuit[] = ['hearts', 'diamonds', 'clubs',
 
 export interface BluffCard {
   id: string;
-  rank: BluffRank;
+  rank: BluffCardRank;
   suit: BluffSuit;
+}
+
+export interface BluffPlayerStats {
+  bluffsCaught: number;
+  successfulChallenges: number;
+  wrongChallenges: number;
 }
 
 export interface BluffPlayer {
   id: string;
   name: string;
   hand: BluffCard[];
+  stats: BluffPlayerStats;
 }
 
 /** Server-only record of the most recent face-down play. */
@@ -61,7 +71,11 @@ export interface BluffChallengeResult {
   accusedName: string;
   declaredRank: BluffRank;
   quantity: number;
-  /** The single card the challenger chose to inspect. */
+  /**
+   * Cards shown to the table after a challenge.
+   * Bluff caught: the single inspected card.
+   * Wrong challenge: every card from the last play.
+   */
   revealedCards: BluffCard[];
   wasBluff: boolean;
   collectorId: string;
@@ -90,6 +104,13 @@ export interface BluffSession {
    */
   pendingWinPlayerId: string | null;
   lastChallenge: BluffChallengeResult | null;
+  /**
+   * First seat that passed after the current lastPlay.
+   * Cleared on play, challenge, or after an all-pass pile burn.
+   */
+  passStarterId: string | null;
+  /** Consecutive passes since the last play / challenge / burn. */
+  consecutivePassCount: number;
   currentPlayerIndex: number;
   /**
    * Set when the match ends. For a card-elimination finish this is the player
@@ -122,6 +143,14 @@ export interface BluffLastPlayView {
   challengeCardIds?: string[];
 }
 
+export interface BluffPlayerStatView {
+  id: string;
+  name: string;
+  bluffsCaught: number;
+  successfulChallenges: number;
+  wrongChallenges: number;
+}
+
 export interface BluffPublicState {
   opponents: BluffOpponentView[];
   hand: BluffCard[];
@@ -139,4 +168,6 @@ export interface BluffPublicState {
   loserId: string | null;
   playerCount: number;
   turnDeadline: number | null;
+  /** Per-player challenge stats — only populated when the match is over. */
+  stats: BluffPlayerStatView[] | null;
 }

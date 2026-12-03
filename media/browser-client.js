@@ -224,6 +224,15 @@
         closeSocket();
         resetMenu(msg.reason || 'The room ended.');
         return;
+      case 'reaction':
+        if (
+          state.gameId === 'bluff' &&
+          window.AnshinBluff &&
+          typeof window.AnshinBluff.showReaction === 'function'
+        ) {
+          window.AnshinBluff.showReaction(msg);
+        }
+        return;
       default:
         return;
     }
@@ -443,6 +452,9 @@
         break;
       case 'action':
         send({ type: 'action', action: message.action });
+        break;
+      case 'react':
+        send({ type: 'react', kind: message.kind });
         break;
       case 'restart':
         send({ type: 'restart' });

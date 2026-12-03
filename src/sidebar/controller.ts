@@ -103,6 +103,9 @@ export class AnshinController {
       case 'action':
         this.session.action(message.action);
         break;
+      case 'react':
+        this.session.react(message.kind);
+        break;
       case 'restart':
         this.session.restart();
         break;
@@ -264,6 +267,16 @@ export class AnshinController {
   }
 
   private onServerMessage(msg: ServerMessage): void {
+    if (msg.type === 'reaction') {
+      this.options.send({
+        type: 'reaction',
+        playerId: msg.playerId,
+        playerName: msg.playerName,
+        kind: msg.kind,
+        at: msg.at,
+      });
+      return;
+    }
     const applied = applyServerMessage(this.state, msg);
     if (msg.type === 'lobby' || msg.type === 'state' || msg.type === 'gameOver') {
       this.session.noteResumeToken(applied.resumeToken);

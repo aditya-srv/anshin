@@ -1,5 +1,12 @@
 import { GameAction, GameOptions } from '../games/types';
 
+export const REACTION_KINDS = ['suspicious', 'laugh', 'nice', 'clap'] as const;
+export type ReactionKind = (typeof REACTION_KINDS)[number];
+
+export function isReactionKind(value: unknown): value is ReactionKind {
+  return typeof value === 'string' && (REACTION_KINDS as readonly string[]).includes(value);
+}
+
 export type ClientMessage =
   | { type: 'join'; name: string }
   | { type: 'resume'; token: string }
@@ -7,7 +14,8 @@ export type ClientMessage =
   | { type: 'setGame'; game: string }
   | { type: 'start'; options?: GameOptions }
   | { type: 'restart' }
-  | { type: 'action'; action: GameAction };
+  | { type: 'action'; action: GameAction }
+  | { type: 'react'; kind: ReactionKind };
 
 export interface LobbyPlayer {
   id: string;
@@ -58,6 +66,13 @@ export type ServerMessage =
   | {
       type: 'ended';
       reason: string;
+    }
+  | {
+      type: 'reaction';
+      playerId: string;
+      playerName: string;
+      kind: ReactionKind;
+      at: number;
     };
 
 export function parseClientMessage(raw: string): ClientMessage | null {
@@ -108,6 +123,13 @@ export function parseClientMessage(raw: string): ClientMessage | null {
         return null;
       }
       return { type: 'action', action };
+    }
+    case 'react': {
+      const kind = (data as { kind?: unknown }).kind;
+      if (!isReactionKind(kind)) {
+        return null;
+      }
+      return { type: 'react', kind };
     }
     default:
       return null;

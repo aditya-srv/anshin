@@ -3,8 +3,10 @@ import { BLUFF_RANKS, BLUFF_SUITS, BluffCard } from './types';
 
 export const MIN_BLUFF_DECKS = 1;
 export const MAX_BLUFF_DECKS = 2;
+/** Jokers added per standard deck copy. */
+export const JOKERS_PER_DECK = 2;
 
-/** One or more standard 52-card decks without jokers. Ids stay unique across copies. */
+/** One or more 52-card decks plus 2 jokers each. Ids stay unique across copies. */
 export function createDeck(deckCount: number = MIN_BLUFF_DECKS): BluffCard[] {
   if (
     !Number.isInteger(deckCount) ||
@@ -20,6 +22,9 @@ export function createDeck(deckCount: number = MIN_BLUFF_DECKS): BluffCard[] {
       for (const rank of BLUFF_RANKS) {
         cards.push({ id: `b${seq++}`, rank, suit });
       }
+    }
+    for (let j = 0; j < JOKERS_PER_DECK; j++) {
+      cards.push({ id: `b${seq++}`, rank: 'Joker', suit: 'joker' });
     }
   }
   return cards;

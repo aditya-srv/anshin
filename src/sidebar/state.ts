@@ -161,5 +161,8 @@ export function applyServerMessage(
       return { state: { ...state, status: msg.reason } };
     case 'ended':
       return { state, ended: true };
+    case 'reaction':
+      // Ephemeral — handled by the webview directly, not stored in UiState.
+      return { state };
   }
 }

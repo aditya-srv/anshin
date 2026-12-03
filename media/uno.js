@@ -270,7 +270,21 @@
 
   window.addEventListener('message', function (event) {
     const message = event.data;
-    if (!message || message.type !== 'ui') {
+    if (!message) {
+      return;
+    }
+    if (message.type === 'reaction') {
+      if (
+        rendered &&
+        rendered.gameId === 'bluff' &&
+        window.AnshinBluff &&
+        typeof window.AnshinBluff.showReaction === 'function'
+      ) {
+        window.AnshinBluff.showReaction(message);
+      }
+      return;
+    }
+    if (message.type !== 'ui') {
       return;
     }
     render(message.state);

@@ -53,6 +53,7 @@ export function createGame(
     id: player.id,
     name: player.name,
     hand: [] as BluffCard[],
+    stats: emptyStats(),
   }));
 
   let index = 0;
@@ -79,6 +80,8 @@ export function createGame(
     claimedRank: null,
     pendingWinPlayerId: null,
     lastChallenge: null,
+    passStarterId: null,
+    consecutivePassCount: 0,
     currentPlayerIndex: startIndex,
     winnerId: null,
     loserId: null,
@@ -157,6 +160,8 @@ export function playCards(
   };
   next.claimedRank = requiredRankAfterPlay(next.claimMode, declaredRank);
   next.lastChallenge = null;
+  next.passStarterId = null;
+  next.consecutivePassCount = 0;
   next.pendingWinPlayerId = actor.hand.length === 0 ? actor.id : null;
 
   advanceTurn(next);
@@ -208,7 +213,8 @@ export function callChallenge(
     return { ok: false, reason: 'Unknown player.' };
   }
 
-  const wasBluff = selected.rank !== play.declaredRank;
+  // Jokers are wild — inspecting one is never a bluff.
+  const wasBluff = selected.rank !== 'Joker' && selected.rank !== play.declaredRank;
   const collector = wasBluff ? accused : challenger;
   const pile = next.discardPile.map((card) => ({ ...card }));
   collector.hand.push(...pile);
@@ -216,10 +222,23 @@ export function callChallenge(
   next.discardPile = [];
   next.lastPlay = null;
   next.claimedRank = null;
+  next.passStarterId = null;
+  next.consecutivePassCount = 0;
+
+  if (wasBluff) {
+    accused.stats.bluffsCaught += 1;
+    challenger.stats.successfulChallenges += 1;
+  } else {
+    challenger.stats.wrongChallenges += 1;
+  }
 
   const message = wasBluff
     ? `BLUFF CAUGHT! ${accused.name} must collect all cards.`
     : `WRONG CHALLENGE! ${challenger.name} must collect all cards.`;
+
+  const revealedCards = wasBluff
+    ? [{ ...selected }]
+    : play.cards.map((card) => ({ ...card }));
 
   const result: BluffChallengeResult = {
     challengerId: challenger.id,
@@ -228,7 +247,7 @@ export function callChallenge(
     accusedName: accused.name,
     declaredRank: play.declaredRank,
     quantity: play.quantity,
-    revealedCards: [{ ...selected }],
+    revealedCards,
     wasBluff,
     collectorId: collector.id,
     collectorName: collector.name,
@@ -332,6 +351,15 @@ export function personalize(
     loserId: session.loserId,
     playerCount: session.players.length,
     turnDeadline,
+    stats: session.winnerId
+      ? session.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          bluffsCaught: player.stats.bluffsCaught,
+          successfulChallenges: player.stats.successfulChallenges,
+          wrongChallenges: player.stats.wrongChallenges,
+        }))
+      : null,
   };
 }
 
@@ -345,12 +373,19 @@ export function dropPlayer(session: BluffSession, playerId: string): BluffSessio
   const removed = next.players[index];
   next.players.splice(index, 1);
 
-  if (next.lastPlay?.playerId === playerId) {
+  const leftWasLastPlay = next.lastPlay?.playerId === playerId;
+  if (leftWasLastPlay) {
+    // Accused left: burn the orphaned pile so rank lock / challenge cannot stall.
+    next.discardPile = [];
     next.lastPlay = null;
+    next.claimedRank = null;
   }
   if (next.pendingWinPlayerId === playerId) {
     next.pendingWinPlayerId = null;
   }
+  // Leaving always breaks the current pass chain.
+  next.passStarterId = null;
+  next.consecutivePassCount = 0;
 
   if (next.players.length === 0) {
     next.currentPlayerIndex = 0;
@@ -366,6 +401,9 @@ export function dropPlayer(session: BluffSession, playerId: string): BluffSessio
     next.pendingWinPlayerId = null;
     next.lastPlay = null;
     next.claimedRank = null;
+    next.discardPile = [];
+    next.passStarterId = null;
+    next.consecutivePassCount = 0;
     next.status = `${next.players[0].name} wins!`;
     return next;
   }
@@ -376,7 +414,8 @@ export function dropPlayer(session: BluffSession, playerId: string): BluffSessio
     next.currentPlayerIndex = index % next.players.length;
   }
   skipFinishedSeats(next);
-  next.status = `${removed.name} left. ${current(next).name}'s turn.`;
+  const burnNote = leftWasLastPlay ? ' Pile discarded.' : '';
+  next.status = `${removed.name} left.${burnNote} ${current(next).name}'s turn.`;
   return next;
 }
 
@@ -404,9 +443,8 @@ export function passTurn(session: BluffSession, playerId: string): BluffResult {
   }
   const actor = current(next);
   next.lastChallenge = null;
-  advanceTurn(next);
   const outPrefix = justOutName ? `${justOutName} is out. ` : '';
-  next.status = `${outPrefix}${actor.name} passed. ${current(next).name}'s turn.`;
+  applyPassOrBurn(next, actor, 'passed', outPrefix);
   return { ok: true, session: next };
 }
 
@@ -430,14 +468,22 @@ export function forcePassTurn(session: BluffSession): BluffSession {
     }
   }
   const skipped = current(next);
-  advanceTurn(next);
   const outPrefix = justOutName ? `${justOutName} is out. ` : '';
-  next.status = `${outPrefix}${skipped.name} timed out. ${current(next).name}'s turn.`;
+  applyPassOrBurn(next, skipped, 'timed out', outPrefix);
   return next;
 }
 
 /** Test helper: build a controlled session without dealing. */
-export function makeTestGame(partial: Partial<BluffSession> & { players: BluffPlayer[] }): BluffSession {
+export function makeTestGame(
+  partial: Partial<Omit<BluffSession, 'players'>> & {
+    players: Array<{
+      id: string;
+      name: string;
+      hand: BluffCard[];
+      stats?: BluffPlayer['stats'];
+    }>;
+  }
+): BluffSession {
   return {
     discardPile: [],
     lastPlay: null,
@@ -445,6 +491,8 @@ export function makeTestGame(partial: Partial<BluffSession> & { players: BluffPl
     claimedRank: null,
     pendingWinPlayerId: null,
     lastChallenge: null,
+    passStarterId: null,
+    consecutivePassCount: 0,
     currentPlayerIndex: 0,
     winnerId: null,
     loserId: null,
@@ -455,6 +503,7 @@ export function makeTestGame(partial: Partial<BluffSession> & { players: BluffPl
       id: player.id,
       name: player.name,
       hand: player.hand.map((card) => ({ ...card })),
+      stats: player.stats ? { ...player.stats } : emptyStats(),
     })),
   };
 }
@@ -567,12 +616,90 @@ function pluralRank(rank: BluffRank): string {
   return `${rank}s`;
 }
 
+function emptyStats(): BluffPlayer['stats'] {
+  return { bluffsCaught: 0, successfulChallenges: 0, wrongChallenges: 0 };
+}
+
 function compareCards(a: BluffCard, b: BluffCard): number {
+  if (a.rank === 'Joker' && b.rank === 'Joker') {
+    return a.suit.localeCompare(b.suit);
+  }
+  if (a.rank === 'Joker') {
+    return 1;
+  }
+  if (b.rank === 'Joker') {
+    return -1;
+  }
   const rankDiff = BLUFF_RANKS.indexOf(a.rank) - BLUFF_RANKS.indexOf(b.rank);
   if (rankDiff !== 0) {
     return rankDiff;
   }
   return a.suit.localeCompare(b.suit);
+}
+
+/**
+ * After a play, consecutive passes from every other active seat burn the pile
+ * and give the lead to the first passer. Empty-pile passes just advance.
+ * The last-play seat's own pass does not count toward the burn threshold.
+ */
+function applyPassOrBurn(
+  session: BluffSession,
+  actor: BluffPlayer,
+  verb: 'passed' | 'timed out',
+  outPrefix: string
+): void {
+  if (session.discardPile.length === 0 || !session.lastPlay) {
+    session.passStarterId = null;
+    session.consecutivePassCount = 0;
+    advanceTurn(session);
+    session.status = `${outPrefix}${actor.name} ${verb}. ${current(session).name}'s turn.`;
+    return;
+  }
+
+  const lastPlayId = session.lastPlay.playerId;
+  const lastPlayStillActive = session.players.some(
+    (player) => player.id === lastPlayId && player.hand.length > 0
+  );
+  const actorIsLastPlay = lastPlayStillActive && actor.id === lastPlayId;
+
+  // Last player who played can pass their turn, but it does not count as an
+  // "everyone else passed" acceptance of the claim.
+  if (!actorIsLastPlay) {
+    if (!session.passStarterId) {
+      session.passStarterId = actor.id;
+    }
+    session.consecutivePassCount += 1;
+  }
+
+  const required = session.players.filter((player) => {
+    if (player.hand.length === 0) {
+      return false;
+    }
+    if (lastPlayStillActive && player.id === lastPlayId) {
+      return false;
+    }
+    return true;
+  }).length;
+
+  if (!actorIsLastPlay && required > 0 && session.consecutivePassCount >= required) {
+    const starterId = session.passStarterId;
+    const starter =
+      session.players.find((player) => player.id === starterId) ?? actor;
+    session.discardPile = [];
+    session.lastPlay = null;
+    session.claimedRank = null;
+    session.passStarterId = null;
+    session.consecutivePassCount = 0;
+    session.currentPlayerIndex = session.players.findIndex(
+      (player) => player.id === starter.id
+    );
+    skipFinishedSeats(session);
+    session.status = `${outPrefix}${actor.name} ${verb}. Everyone passed — pile discarded. ${current(session).name}'s turn.`;
+    return;
+  }
+
+  advanceTurn(session);
+  session.status = `${outPrefix}${actor.name} ${verb}. ${current(session).name}'s turn.`;
 }
 
 function clone(session: BluffSession): BluffSession {
@@ -581,6 +708,7 @@ function clone(session: BluffSession): BluffSession {
       id: player.id,
       name: player.name,
       hand: player.hand.map((card) => ({ ...card })),
+      stats: { ...player.stats },
     })),
     discardPile: session.discardPile.map((card) => ({ ...card })),
     lastPlay: session.lastPlay
@@ -601,6 +729,8 @@ function clone(session: BluffSession): BluffSession {
           revealedCards: session.lastChallenge.revealedCards.map((card) => ({ ...card })),
         }
       : null,
+    passStarterId: session.passStarterId,
+    consecutivePassCount: session.consecutivePassCount,
     currentPlayerIndex: session.currentPlayerIndex,
     winnerId: session.winnerId,
     loserId: session.loserId,

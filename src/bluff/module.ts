@@ -81,7 +81,7 @@ export const bluffModule: GameModule<BluffSession, BluffPublicState> = {
   label: 'Bluff',
   minPlayers: 2,
   maxPlayers: 6,
-  turnClock: false,
+  turnClock: true,
   create(players: GamePlayer[], random: () => number, options: GameOptions): BluffSession {
     const claimMode = options.claimMode === 'next' ? 'next' : 'same';
     return createGame(players, random, deckCountOf(options), claimMode);
@@ -89,8 +89,7 @@ export const bluffModule: GameModule<BluffSession, BluffPublicState> = {
   apply,
   onTimeout,
   personalize(session: BluffSession, playerId: string, context: PersonalizeContext): BluffPublicState {
-    // No turn timer for Bluff — Pass advances the seat instead.
-    return personalize(session, playerId, context.connected, null);
+    return personalize(session, playerId, context.connected, context.turnDeadline);
   },
   dropPlayer(session: BluffSession, playerId: string): BluffSession {
     return dropPlayer(session, playerId);

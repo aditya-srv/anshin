@@ -26,7 +26,7 @@ The host picks **Tic Tac Toe**, chooses a variant, and starts with exactly **2 p
 ### Bluff rules
 
 1. Host creates or joins a room the same way as Uno/Ludo, picks **Bluff**, chooses **1** or **2** decks, then **Start game**.
-2. One or two 52-card decks (no jokers) are shuffled on the server and dealt as evenly as possible.
+2. One or two 52-card decks plus 2 jokers each are shuffled on the server and dealt as evenly as possible. Jokers are wild.
 3. On your turn, select any number of cards from your hand (at least one) and declare a rank (Ace through King). The cards go face-down on the pile. Declared rank does not have to match the cards. The first play on an empty pile may declare any rank; while any cards remain in the upper pile, that rank is locked for **every** player (including the starter on later turns). Rank choice unlocks only after someone calls bluff and the pile is taken.
 4. The next player may **Call bluff!** on that play, or play their own cards (which accepts the previous claim and keeps the locked rank).
 5. On **Call bluff!**, the challenger picks **one** face-down card from that play to inspect. Only that card is revealed. If it mismatches the claim, the bluffer takes the whole pile; if it matches, the challenger takes it. Whoever collected is skipped: if the bluff was caught, the challenger plays next; if the challenge was wrong, the player who made the claim plays next. This holds even if other seats passed in between.

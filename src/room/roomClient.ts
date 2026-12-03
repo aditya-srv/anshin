@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import { GameAction, GameOptions } from '../games/types';
-import { ClientMessage, ServerMessage } from './protocol';
+import { ClientMessage, ReactionKind, ServerMessage } from './protocol';
 
 export type RoomClientHandler = (message: ServerMessage) => void;
 
@@ -144,6 +144,10 @@ export class RoomClient {
 
   action(action: GameAction): void {
     this.send({ type: 'action', action });
+  }
+
+  react(kind: ReactionKind): void {
+    this.send({ type: 'react', kind });
   }
 
   leave(): void {

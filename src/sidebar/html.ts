@@ -178,7 +178,15 @@ export function buildSidebarHtml(opts: SidebarHtmlOptions): string {
         <div id="bluffPile" class="bluff-pile"></div>
         <p id="bluffClaim" class="bluff-claim"></p>
         <p id="bluffTableStatus" class="status"></p>
+        <div id="bluffReactions" class="bluff-reactions" role="group" aria-label="Table reactions">
+          <button type="button" class="bluff-react-btn" data-kind="suspicious" title="Suspicious">👀</button>
+          <button type="button" class="bluff-react-btn" data-kind="laugh" title="Laugh">😂</button>
+          <button type="button" class="bluff-react-btn" data-kind="nice" title="Nice">🔥</button>
+          <button type="button" class="bluff-react-btn" data-kind="clap" title="Clap">👏</button>
+        </div>
+        <div id="bluffReactionPing" class="bluff-reaction-ping hidden" aria-live="polite"></div>
       </section>
+      <section id="bluffStats" class="bluff-stats hidden" aria-label="Bluff stats"></section>
       <section class="bluff-hand-section">
         <div class="seat-label"><span id="bluffYouLabel">You</span><span id="bluffYouCount" class="seat-count"></span></div>
         <p id="bluffRankLock" class="bluff-rank-lock hidden" aria-live="polite"></p>

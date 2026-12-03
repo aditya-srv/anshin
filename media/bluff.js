@@ -22,11 +22,20 @@
     'King',
   ];
 
+  var reactionLabels = {
+    suspicious: '👀',
+    laugh: '😂',
+    nice: '🔥',
+    clap: '👏',
+  };
+  var reactionPingTimer = null;
+
   function shortRankLabel(rank) {
     if (rank === 'Ace') return 'A';
     if (rank === 'Jack') return 'J';
     if (rank === 'Queen') return 'Q';
     if (rank === 'King') return 'K';
+    if (rank === 'Joker') return 'JK';
     return String(rank);
   }
 
@@ -73,12 +82,16 @@
       return null;
     }
     // Cards still in the upper pile → rank stays frozen for every player
-    // until a challenge takes those cards.
+    // until a challenge takes those cards. Prefer the server lock; for
+    // claimMode next, never fall back to the previous declared rank.
     if (!(game.discardCount > 0)) {
       return null;
     }
     if (typeof game.claimedRank === 'string' && game.claimedRank) {
       return game.claimedRank;
+    }
+    if (game.claimMode === 'next') {
+      return null;
     }
     if (game.lastPlay && typeof game.lastPlay.declaredRank === 'string') {
       return game.lastPlay.declaredRank;
@@ -267,6 +280,22 @@
         }
       });
     }
+
+    var reactRoot = document.getElementById('bluffReactions');
+    if (reactRoot && !reactRoot.dataset.bound) {
+      reactRoot.dataset.bound = '1';
+      reactRoot.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!target || !target.closest) {
+          return;
+        }
+        var btn = target.closest('.bluff-react-btn');
+        if (!btn || !btn.dataset.kind) {
+          return;
+        }
+        post({ type: 'react', kind: btn.dataset.kind });
+      });
+    }
   }
 
   function suitSymbol(suit) {
@@ -274,6 +303,7 @@
     if (suit === 'diamonds') return '♦';
     if (suit === 'clubs') return '♣';
     if (suit === 'spades') return '♠';
+    if (suit === 'joker') return '★';
     return '';
   }
 
@@ -290,13 +320,15 @@
     if (interactive) {
       el.type = 'button';
     }
-    el.className = 'bluff-card' + (isRed(card.suit) ? ' red' : '');
+    var isJoker = card.rank === 'Joker' || card.suit === 'joker';
+    el.className =
+      'bluff-card' + (isJoker ? ' joker' : isRed(card.suit) ? ' red' : '');
     el.dataset.cardId = card.id;
     el.innerHTML =
       '<span>' +
       shortRank(card.rank) +
       '</span><span>' +
-      suitSymbol(card.suit) +
+      (isJoker ? '★' : suitSymbol(card.suit)) +
       '</span>';
     if (interactive) {
       if (selected[card.id]) {
@@ -454,14 +486,13 @@
       title.textContent = game.lastChallenge.wasBluff ? 'Bluff caught' : 'Wrong challenge';
     }
     if (msg) {
-      msg.textContent =
-        game.lastChallenge.message +
-        ' Checked 1 of ' +
-        game.lastChallenge.quantity +
-        ' claimed ' +
-        game.lastChallenge.declaredRank +
-        (game.lastChallenge.quantity === 1 ? '' : 's') +
-        '.';
+      var qty = game.lastChallenge.quantity;
+      var rank = game.lastChallenge.declaredRank;
+      var plural = qty === 1 ? '' : 's';
+      var detail = game.lastChallenge.wasBluff
+        ? ' Checked 1 of ' + qty + ' claimed ' + rank + plural + '.'
+        : ' Revealed all ' + qty + ' claimed ' + rank + plural + '.';
+      msg.textContent = game.lastChallenge.message + detail;
     }
     if (cards) {
       cards.innerHTML = '';
@@ -469,6 +500,65 @@
         cards.appendChild(faceCard(card, false));
       });
     }
+  }
+
+  function renderStats(game) {
+    var root = document.getElementById('bluffStats');
+    if (!root) {
+      return;
+    }
+    if (!game.winnerId || !game.stats || !game.stats.length) {
+      root.classList.add('hidden');
+      root.innerHTML = '';
+      return;
+    }
+    root.classList.remove('hidden');
+    var html = '<h3>Bluff stats</h3>';
+    game.stats.forEach(function (row) {
+      html +=
+        '<div class="bluff-stats-row"><strong></strong><span></span></div>';
+    });
+    root.innerHTML = html;
+    var rows = root.querySelectorAll('.bluff-stats-row');
+    game.stats.forEach(function (row, index) {
+      var el = rows[index];
+      if (!el) {
+        return;
+      }
+      el.querySelector('strong').textContent = row.name;
+      el.querySelector('span').textContent =
+        'Bluffs exposed ' +
+        row.bluffsCaught +
+        ' · Successful calls ' +
+        row.successfulChallenges +
+        ' · Wrong calls ' +
+        row.wrongChallenges;
+    });
+  }
+
+  function showReaction(msg) {
+    var screen = document.getElementById('bluffScreen');
+    if (screen && screen.classList.contains('hidden')) {
+      return;
+    }
+    var ping = document.getElementById('bluffReactionPing');
+    if (!ping || !msg) {
+      return;
+    }
+    var emoji = reactionLabels[msg.kind] || '✨';
+    ping.textContent = (msg.playerName || 'Someone') + ' ' + emoji;
+    ping.classList.remove('hidden');
+    // Restart CSS animation.
+    ping.style.animation = 'none';
+    void ping.offsetWidth;
+    ping.style.animation = '';
+    if (reactionPingTimer) {
+      clearTimeout(reactionPingTimer);
+    }
+    reactionPingTimer = setTimeout(function () {
+      ping.classList.add('hidden');
+      reactionPingTimer = null;
+    }, 2000);
   }
 
   function render(game) {
@@ -486,6 +576,7 @@
     paintRankButtons(myTurn, lockedRank, game.claimMode);
     renderHand(game, myTurn);
     renderReveal(game);
+    renderStats(game);
 
     var play = document.getElementById('bluffPlay');
     var pass = document.getElementById('bluffPass');
@@ -493,6 +584,7 @@
     var status = document.getElementById('bluffStatus');
     var tableStatus = document.getElementById('bluffTableStatus');
     var selectedLine = document.getElementById('bluffSelected');
+    var reactRoot = document.getElementById('bluffReactions');
     var selectedCount = Object.keys(selected).length;
 
     if (play) {
@@ -504,6 +596,9 @@
     }
     if (challenge) {
       challenge.disabled = !game.canChallenge;
+    }
+    if (reactRoot) {
+      reactRoot.classList.toggle('hidden', !!game.winnerId);
     }
     if (selectedLine) {
       var parts = [];
@@ -517,12 +612,20 @@
       }
       selectedLine.textContent = parts.join(' · ');
     }
+    var statusText = game.status || '';
+    if (game.turnDeadline && !game.winnerId) {
+      var left = Math.max(0, Math.ceil((game.turnDeadline - Date.now()) / 1000));
+      statusText = statusText ? statusText + ' · ' + left + 's' : left + 's left';
+    }
     if (status) {
-      status.textContent = game.status || '';
+      status.textContent = statusText;
     }
     if (tableStatus) {
       if (game.winnerId) {
         tableStatus.textContent = game.loserId ? 'Last player loses' : 'Game over';
+      } else if (game.turnDeadline) {
+        var secs = Math.max(0, Math.ceil((game.turnDeadline - Date.now()) / 1000));
+        tableStatus.textContent = (myTurn ? 'Your move' : 'Waiting…') + ' · ' + secs + 's';
       } else {
         tableStatus.textContent = myTurn ? 'Your move' : 'Waiting…';
       }
@@ -532,5 +635,6 @@
   window.AnshinBluff = {
     bind: bind,
     render: render,
+    showReaction: showReaction,
   };
 })();

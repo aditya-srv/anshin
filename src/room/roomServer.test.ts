@@ -646,7 +646,13 @@ describe('RoomServer', () => {
         assert.strictEqual(full.game, 'ludo');
         assert.strictEqual(full.canStart, true);
       }
+      // Five players do not fit the default cross board; the host must pick the hexagon.
       send(sockets[0], { type: 'start' });
+      const tooMany = await boxes[0].until('error');
+      if (tooMany.type === 'error') {
+        assert.strictEqual(tooMany.reason, 'Ludo cross board needs 2 to 4 players');
+      }
+      send(sockets[0], { type: 'start', options: { ludoBoard: 'hexagon' } });
       const startedHand = await boxes[0].until('state');
       assert.strictEqual(startedHand.type, 'state');
       if (startedHand.type === 'state') {

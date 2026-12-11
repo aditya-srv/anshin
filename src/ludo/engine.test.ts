@@ -10,7 +10,6 @@ import {
   trackLengthFor,
 } from './board';
 import {
-  blockedTrackIndexes,
   createGame,
   dropPlayer,
   forcePassTurn,
@@ -104,7 +103,7 @@ describe('ludo six-seat hexagon board', () => {
 
   it('seats five players on the hexagon and wins when the last piece reaches the centre', () => {
     const five = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `P${n}` }));
-    let session = createGame(five, fixed([1]));
+    let session = createGame(five, fixed([1]), 6);
     assert.strictEqual(session.seats, 6);
     assert.strictEqual(session.players[4].color, 'purple');
     session = placeToken(session, 'p1:0', 81);
@@ -120,11 +119,38 @@ describe('ludo six-seat hexagon board', () => {
     assert.strictEqual(finished.session.winnerId, 'p1');
   });
 
-  it('rejects more than six players and keeps four seats for two to four', () => {
-    const seven = Array.from({ length: 7 }, (_, n) => ({ id: `p${n}`, name: `P${n}` }));
-    assert.throws(() => createGame(seven, fixed([1])), /2 to 6 players/);
+  it('picks the board independently of player count', () => {
+    const three = PLAYERS.concat({ id: 'p3', name: 'Cy' });
+    const four = three.concat({ id: 'p4', name: 'Di' });
+    // Cross (default) seats up to four; the hexagon seats up to six.
     assert.strictEqual(createGame(PLAYERS, fixed([1])).seats, 4);
-    assert.strictEqual(createGame(PLAYERS.concat({ id: 'p3', name: 'Cy' }), fixed([1])).seats, 4);
+    assert.strictEqual(createGame(four, fixed([1]), 4).seats, 4);
+    assert.strictEqual(createGame(four, fixed([1]), 6).seats, 6);
+    assert.strictEqual(createGame(PLAYERS, fixed([1]), 6).seats, 6);
+    assert.strictEqual(createGame(three, fixed([1]), 6).seats, 6);
+    // The module maps the `ludoBoard` start option onto the same choice.
+    assert.strictEqual((ludoModule.create(four, fixed([1]), {}) as LudoSession).seats, 4);
+    assert.strictEqual(
+      (ludoModule.create(four, fixed([1]), { ludoBoard: 'hexagon' }) as LudoSession).seats,
+      6
+    );
+  });
+
+  it('four players on the hexagon use the six-arm track', () => {
+    const four = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `P${n}` }));
+    const session = createGame(four, fixed([1]), 6);
+    assert.strictEqual(session.seats, 6);
+    assert.strictEqual(session.players.length, 4);
+    assert.strictEqual(trackIndexFor('green', 0, 6), 13);
+    assert.strictEqual(trackLengthFor(6), 78);
+  });
+
+  it('rejects players beyond the chosen board', () => {
+    const five = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `P${n}` }));
+    const seven = Array.from({ length: 7 }, (_, n) => ({ id: `p${n}`, name: `P${n}` }));
+    assert.throws(() => createGame(five, fixed([1])), /cross board needs 2 to 4 players/);
+    assert.throws(() => createGame(seven, fixed([1]), 6), /hexagon board needs 2 to 6 players/);
+    assert.throws(() => createGame([PLAYERS[0]], fixed([1])), /needs 2 to 4 players/);
   });
 });
 
@@ -249,35 +275,8 @@ describe('ludo rules', () => {
     assert.strictEqual(token(joined.session, 'p1:1').progress, 1);
   });
 
-  it('blocks landing on and passing an opponent pair when blockades are on', () => {
-    let land = createGame(PLAYERS, fixed([1]), true);
-    land = placeToken(land, 'p1:0', 0);
-    land = placeToken(land, 'p2:0', progressOn('green', 1));
-    land = placeToken(land, 'p2:1', progressOn('green', 1));
-    const blockedLand = rollDice(land, 'p1', 1);
-    assert.strictEqual(blockedLand.ok, true);
-    if (!blockedLand.ok) {
-      return;
-    }
-    assert.strictEqual(token(blockedLand.session, 'p1:0').progress, 0);
-    assert.strictEqual(blockedLand.session.currentPlayerIndex, 1);
-    assert.deepStrictEqual(blockedTrackIndexes(land), [trackIndexFor('green', progressOn('green', 1), 4)]);
-
-    let pass = createGame(PLAYERS, fixed([2]), true);
-    pass = placeToken(pass, 'p1:0', 0);
-    pass = placeToken(pass, 'p2:0', progressOn('green', 1));
-    pass = placeToken(pass, 'p2:1', progressOn('green', 1));
-    const blockedPass = rollDice(pass, 'p1', 2);
-    assert.strictEqual(blockedPass.ok, true);
-    if (!blockedPass.ok) {
-      return;
-    }
-    assert.strictEqual(token(blockedPass.session, 'p1:0').progress, 0);
-    assert.strictEqual(blockedPass.session.currentPlayerIndex, 1);
-  });
-
-  it('lets you pass and stack your own blockade', () => {
-    let session = createGame(PLAYERS, fixed([1]), true);
+  it('lets you pass and stack your own tokens', () => {
+    let session = createGame(PLAYERS, fixed([1]));
     session = placeToken(session, 'p1:0', 0);
     session = placeToken(session, 'p1:1', 1);
     session = placeToken(session, 'p1:2', 56);
@@ -294,7 +293,6 @@ describe('ludo rules', () => {
     }
     assert.strictEqual(token(joined.session, 'p1:0').progress, 1);
     assert.strictEqual(token(joined.session, 'p1:1').progress, 1);
-    assert.deepStrictEqual(blockedTrackIndexes(joined.session), [trackIndexFor('red', 1, 4)]);
   });
 
   it('requires an exact roll to finish and grants another roll when a piece goes home', () => {

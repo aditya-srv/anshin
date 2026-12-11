@@ -3,7 +3,7 @@ export type LudoColor = 'red' | 'green' | 'yellow' | 'blue' | 'purple' | 'orange
 /** Seat order around the board. Seat N takes LUDO_COLORS[N]. */
 export const LUDO_COLORS: readonly LudoColor[] = ['red', 'green', 'yellow', 'blue', 'purple', 'orange'];
 
-/** Board size: the classic 4-arm cross (2–4 players) or the 6-arm hexagon (5–6 players). */
+/** Board arms: 4 is the classic cross (up to 4 players), 6 is the hexagon (up to 6 players). */
 export type LudoSeats = 4 | 6;
 
 export type LudoZone = 'yard' | 'track' | 'home' | 'done';
@@ -33,8 +33,6 @@ export interface LudoSession {
   legalTokenIds: string[];
   winnerId: string | null;
   status: string;
-  /** Host option: two or more tokens of one color block opponents on that square. */
-  blockades: boolean;
   random: () => number;
 }
 
@@ -65,8 +63,6 @@ export interface LudoPublicState {
   dice: number | null;
   consecutiveSixes: number;
   legalTokenIds: string[];
-  /** Track indexes with two or more tokens of the same color (blockades on). */
-  blockedTrackIndexes: number[];
   status: string;
   winnerId: string | null;
   turnDeadline: number | null;

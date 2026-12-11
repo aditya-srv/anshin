@@ -82,6 +82,7 @@
       gameId: null,
       game: null,
       score: null,
+      gameInProgress: false,
     };
   }
 
@@ -170,6 +171,7 @@
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: away.length
             ? away.join(', ') + ' disconnected.'
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -182,6 +184,7 @@
           gameId: msg.game,
           game: msg.state,
           score: msg.score || state.score,
+          gameInProgress: true,
           status: statusOf(msg.state),
         });
         break;
@@ -200,6 +203,7 @@
           gameId: msg.game,
           game: game,
           score: msg.score || state.score,
+          gameInProgress: false,
           status: overStatus,
         });
         break;
@@ -213,6 +217,7 @@
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: msg.status,
         });
         break;
@@ -460,6 +465,12 @@
         send({ type: 'restart' });
         break;
       case 'leave':
+        if (
+          state.gameInProgress &&
+          !window.confirm('Leave the game in progress? You will be removed from the game.')
+        ) {
+          break;
+        }
         send({ type: 'leave' });
         forgetSession();
         resuming = false;

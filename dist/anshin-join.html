@@ -894,12 +894,6 @@ body.gui-high .card.wild {
   background: transparent;
 }
 
-.ludo-cell.track.blockade {
-  box-shadow: inset 0 0 0 2px var(--vscode-charts-orange, #e0a020);
-  outline: 1px solid var(--vscode-charts-orange, #e0a020);
-  outline-offset: -2px;
-}
-
 .ludo-cell.track,
 .ludo-cell.home,
 .ludo-cell.start {
@@ -2525,12 +2519,13 @@ body.gui-high .ttt-cell.legal:hover {
           <input id="stackDrawsInput" type="checkbox" />
           Stack draws
         </span>
-      </label></div><div id="settings-ludo" class="game-settings hidden"><p class="game-blurb">Race four tokens home. · 2–4 players on the cross, 5–6 on the hexagon</p>
+      </label></div><div id="settings-ludo" class="game-settings hidden"><p class="game-blurb">Race four tokens home. · Cross: 2–4 players · Hexagon: 2–6 players</p>
       <label class="field">
-        <span class="check-row">
-          <input id="blockadesInput" type="checkbox" />
-          Blockades
-        </span>
+        <span>Board</span>
+        <select id="ludoBoardSelect">
+          <option value="cross" selected>Cross</option>
+          <option value="hexagon">Hexagon</option>
+        </select>
       </label></div><div id="settings-bluff" class="game-settings hidden"><p class="game-blurb">Trust nobody. Challenge everyone. · 2–6 players</p>
       <label class="field">
         <span>Decks</span>
@@ -3261,16 +3256,6 @@ body.gui-high .ttt-cell.legal:hover {
     };
   }
 
-  function paintBlockades(board, game) {
-    var blocked = {};
-    (game.blockedTrackIndexes || []).forEach(function (index) {
-      blocked[String(index)] = true;
-    });
-    board.querySelectorAll('.ludo-cell.track').forEach(function (cell) {
-      cell.classList.toggle('blockade', !!blocked[cell.dataset.track]);
-    });
-  }
-
   function render(game) {
     if (!game) {
       return;
@@ -3289,7 +3274,6 @@ body.gui-high .ttt-cell.legal:hover {
     legalIds.forEach(function (id) {
       legal[id] = true;
     });
-    paintBlockades(board, game);
 
     /* Move phase needs clickable tokens — cancel ghosts that would hide them. */
     if (game.awaiting === 'move' && legalIds.length) {
@@ -4488,6 +4472,7 @@ body.gui-high .ttt-cell.legal:hover {
       gameId: null,
       game: null,
       score: null,
+      gameInProgress: false,
     };
   }
 
@@ -4576,6 +4561,7 @@ body.gui-high .ttt-cell.legal:hover {
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: away.length
             ? away.join(', ') + ' disconnected.'
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -4588,6 +4574,7 @@ body.gui-high .ttt-cell.legal:hover {
           gameId: msg.game,
           game: msg.state,
           score: msg.score || state.score,
+          gameInProgress: true,
           status: statusOf(msg.state),
         });
         break;
@@ -4606,6 +4593,7 @@ body.gui-high .ttt-cell.legal:hover {
           gameId: msg.game,
           game: game,
           score: msg.score || state.score,
+          gameInProgress: false,
           status: overStatus,
         });
         break;
@@ -4619,6 +4607,7 @@ body.gui-high .ttt-cell.legal:hover {
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: msg.status,
         });
         break;
@@ -4866,6 +4855,12 @@ body.gui-high .ttt-cell.legal:hover {
         send({ type: 'restart' });
         break;
       case 'leave':
+        if (
+          state.gameInProgress &&
+          !window.confirm('Leave the game in progress? You will be removed from the game.')
+        ) {
+          break;
+        }
         send({ type: 'leave' });
         forgetSession();
         resuming = false;
@@ -4936,7 +4931,7 @@ body.gui-high .ttt-cell.legal:hover {
   const bluffDeckCountSelect = document.getElementById('bluffDeckCountSelect');
   const guaranteeSpecialInput = document.getElementById('guaranteeSpecialInput');
   const stackDrawsInput = document.getElementById('stackDrawsInput');
-  const blockadesInput = document.getElementById('blockadesInput');
+  const ludoBoardSelect = document.getElementById('ludoBoardSelect');
   const bluffClaimModeSelect = document.getElementById('bluffClaimModeSelect');
   const tttVariantSelect = document.getElementById('tttVariantSelect');
   const tttVariantSummary = document.getElementById('tttVariantSummary');
@@ -5098,7 +5093,7 @@ body.gui-high .ttt-cell.legal:hover {
       cardsPerPlayer: cards,
       deckCount: deckCount,
       stackDraws: !!(stackDrawsInput && stackDrawsInput.checked),
-      blockades: !!(blockadesInput && blockadesInput.checked),
+      ludoBoard: ludoBoardSelect && ludoBoardSelect.value === 'hexagon' ? 'hexagon' : 'cross',
       claimMode: claimMode,
       variant: variant,
     });

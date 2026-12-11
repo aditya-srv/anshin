@@ -26,6 +26,7 @@ export function createMenuState(status = MENU_STATUS, guiMode: GuiMode = 'low'):
     gameId: null,
     game: null,
     score: null,
+    gameInProgress: false,
   };
 }
 
@@ -96,6 +97,7 @@ export function applyServerMessage(
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: away.length
             ? `${away.join(', ')} disconnected. Reconnecting…`
             : lobbyStatus(msg.youAreHost, msg.joinUrl, joinUrls),
@@ -111,6 +113,7 @@ export function applyServerMessage(
           gameId: msg.game,
           game: msg.state as GameView,
           score: msg.score ?? state.score,
+          gameInProgress: true,
           status: statusOf(msg.state),
         },
         resumeToken: msg.resumeToken,
@@ -138,6 +141,7 @@ export function applyServerMessage(
           gameId: msg.game,
           game,
           score: msg.score ?? state.score,
+          gameInProgress: false,
           status: overStatus,
         },
         resumeToken: msg.resumeToken,
@@ -154,6 +158,7 @@ export function applyServerMessage(
           gameId: null,
           game: null,
           score: null,
+          gameInProgress: false,
           status: msg.status,
         },
       };

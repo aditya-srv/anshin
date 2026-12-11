@@ -27,7 +27,7 @@
   const bluffDeckCountSelect = document.getElementById('bluffDeckCountSelect');
   const guaranteeSpecialInput = document.getElementById('guaranteeSpecialInput');
   const stackDrawsInput = document.getElementById('stackDrawsInput');
-  const blockadesInput = document.getElementById('blockadesInput');
+  const ludoBoardSelect = document.getElementById('ludoBoardSelect');
   const bluffClaimModeSelect = document.getElementById('bluffClaimModeSelect');
   const tttVariantSelect = document.getElementById('tttVariantSelect');
   const tttVariantSummary = document.getElementById('tttVariantSummary');
@@ -189,7 +189,7 @@
       cardsPerPlayer: cards,
       deckCount: deckCount,
       stackDraws: !!(stackDrawsInput && stackDrawsInput.checked),
-      blockades: !!(blockadesInput && blockadesInput.checked),
+      ludoBoard: ludoBoardSelect && ludoBoardSelect.value === 'hexagon' ? 'hexagon' : 'cross',
       claimMode: claimMode,
       variant: variant,
     });

@@ -295,12 +295,13 @@ function unoSettingsHtml(): string {
 }
 
 function ludoSettingsHtml(): string {
-  return `<p class="game-blurb">Race four tokens home. · 2–4 players on the cross, 5–6 on the hexagon</p>
+  return `<p class="game-blurb">Race four tokens home. · Cross: 2–4 players · Hexagon: 2–6 players</p>
       <label class="field">
-        <span class="check-row">
-          <input id="blockadesInput" type="checkbox" />
-          Blockades
-        </span>
+        <span>Board</span>
+        <select id="ludoBoardSelect">
+          <option value="cross" selected>Cross</option>
+          <option value="hexagon">Hexagon</option>
+        </select>
       </label>`;
 }
 

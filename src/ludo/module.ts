@@ -9,7 +9,6 @@ import {
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
-  blockedTrackIndexes,
   createGame,
   diceFromRandom,
   dropPlayer,
@@ -48,9 +47,11 @@ export const ludoModule: GameModule<LudoSession, LudoPublicState> = {
   id: 'ludo',
   label: 'Ludo',
   minPlayers: MIN_PLAYERS,
-  maxPlayers: MAX_PLAYERS,
+  /** Room-wide cap: the hexagon's. The cross board rejects more than four at start. */
+  maxPlayers: MAX_PLAYERS[6],
   create(players: GamePlayer[], random: () => number, options: GameOptions): LudoSession {
-    return createGame(players, random, options.blockades === true);
+    const arms = options.ludoBoard === 'hexagon' ? 6 : 4;
+    return createGame(players, random, arms);
   },
   apply(session: LudoSession, playerId: string, action: GameAction): ApplyResult<LudoSession> {
     if (action.type === 'roll') {
@@ -102,7 +103,6 @@ export const ludoModule: GameModule<LudoSession, LudoPublicState> = {
       dice: session.dice,
       consecutiveSixes: session.consecutiveSixes,
       legalTokenIds: showMoves ? session.legalTokenIds.slice() : [],
-      blockedTrackIndexes: blockedTrackIndexes(session),
       status: session.status,
       winnerId: session.winnerId,
       turnDeadline: context.turnDeadline,

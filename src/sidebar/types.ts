@@ -24,6 +24,8 @@ export interface UiState {
   gameId: string | null;
   game: PersonalizedState | LudoPublicState | BluffPublicState | TicTacToePublicState | null;
   score: MatchScore | null;
+  /** True while a live game is running (set by `state`, cleared by `gameOver` or leaving). */
+  gameInProgress: boolean;
 }
 
 export type IncomingMessage =
@@ -38,7 +40,7 @@ export type IncomingMessage =
       cardsPerPlayer?: number;
       deckCount?: number;
       stackDraws?: boolean;
-      blockades?: boolean;
+      ludoBoard?: 'cross' | 'hexagon';
       claimMode?: 'same' | 'next';
       variant?: string;
     }

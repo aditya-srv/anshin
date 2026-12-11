@@ -23,6 +23,14 @@ export class AnshinViewProvider implements vscode.WebviewViewProvider, vscode.Di
       copyText: async (text) => {
         await vscode.env.clipboard.writeText(text);
       },
+      confirmLeaveGame: async () => {
+        const choice = await vscode.window.showWarningMessage(
+          'Leave the game in progress? You will be removed from the game.',
+          { modal: true },
+          'Leave game'
+        );
+        return choice === 'Leave game';
+      },
     });
   }
 

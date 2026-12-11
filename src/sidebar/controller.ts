@@ -12,6 +12,8 @@ export interface ControllerOptions {
   version: string;
   getDefaultServerUrl: () => string;
   copyText: (text: string) => Promise<void>;
+  /** Asks the user to confirm leaving a live game. Resolves true to leave. */
+  confirmLeaveGame: () => Promise<boolean>;
 }
 
 /** Owns the UI state machine for the sidebar: menu, lobby, and game. No VS Code APIs. */
@@ -94,7 +96,7 @@ export class AnshinController {
           cardsPerPlayer: cards,
           deckCount,
           stackDraws: message.stackDraws === true,
-          blockades: message.blockades === true,
+          ludoBoard: message.ludoBoard === 'hexagon' ? 'hexagon' : 'cross',
           claimMode: message.claimMode === 'next' ? 'next' : 'same',
           ...(variant ? { variant } : {}),
         });
@@ -110,6 +112,9 @@ export class AnshinController {
         this.session.restart();
         break;
       case 'leave':
+        if (this.state.gameInProgress && !(await this.options.confirmLeaveGame())) {
+          break;
+        }
         this.session.leaveSocket();
         await this.runExclusive(() => this.resetToMenu('Left the room.'));
         break;

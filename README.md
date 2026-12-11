@@ -9,7 +9,7 @@ Extension id: `aditya.anshin`
 | Game | Players | Notes |
 | --- | --- | --- |
 | Uno | 2–6 | Classic shedding; host can set cards each and special-card deal |
-| Ludo | 2–6 | Dice and tokens on the board (2–4 on the cross, 5–6 on the hexagon) |
+| Ludo | 2–6 | Dice and tokens on the board (cross for 2–4, hexagon for 2–6, chosen by the host) |
 | Bluff | 2–6 | Cheat / BS — declare any rank, challenge the last play |
 | Tic Tac Toe | 2 | Variant picker: Classic, Infinite, or Ultimate (see below) |
 
@@ -60,8 +60,8 @@ Then **Reload Window** on the joiner’s Cursor and check the lobby title shows 
 5. Use the sidebar:
    - **Host room** or paste a `ws://…?t=…` join URL and **Join room**.
    - **Host room** has a Local / Remote toggle. Local binds a LAN server (the join URL includes a room token). Remote connects to a Server Join URL and does not bind a local port. **Anshin: Server Url** (`anshin.serverUrl`) only pre-fills that Remote field (details in `server.md`).
-   - After the room is up, the host picks **Uno**, **Ludo**, **Bluff**, or **Tic Tac Toe**. Uno then shows cards-each and the special-card toggle. Bluff shows a decks dropdown (1 or 2). Ludo has no extra settings. Tic Tac Toe shows a variant dropdown (Classic / Infinite / Ultimate) with a short summary of the selected variant. **Start game** is under that block.
-   - Uno and Bluff start with two to six players. Ludo starts with two to six (two to four uses the cross board, five or six uses the hexagon). Tic Tac Toe starts with exactly two. The host shares the join URL either way.
+   - After the room is up, the host picks **Uno**, **Ludo**, **Bluff**, or **Tic Tac Toe**. Uno then shows cards-each and the special-card toggle. Bluff shows a decks dropdown (1 or 2). Ludo shows a **Board** dropdown (Cross or Hexagon). Tic Tac Toe shows a variant dropdown (Classic / Infinite / Ultimate) with a short summary of the selected variant. **Start game** is under that block.
+   - Uno and Bluff start with two to six players. Ludo starts with two to six. The **Board** dropdown picks the cross (two to four players) or the hexagon (two to six, so four players can use it too). Tic Tac Toe starts with exactly two. The host shares the join URL either way.
    - On your turn in Tic Tac Toe, click a highlighted cell to place your mark. In Ultimate, only the ringed board is playable unless you were sent to a decided board, in which case any open board is allowed.
    - On your turn in Uno, click a legal card to select it and click again to play it. Wilds ask for a color.
    - On your turn in Ludo, press **Roll**, then click a highlighted token when more than one can move.

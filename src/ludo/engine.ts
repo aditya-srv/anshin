@@ -11,24 +11,26 @@ import {
 
 export const TOKENS_PER_PLAYER = 4;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 6;
+/** Most players a board of this size seats: the cross (4 arms) or the hexagon (6 arms). */
+export const MAX_PLAYERS: Record<LudoSeats, number> = { 4: 4, 6: 6 };
 
 export type LudoResult =
   | { ok: true; session: LudoSession }
   | { ok: false; reason: string };
 
-/** Up to four players use the classic cross; five or six use the hexagon. */
-export function seatsFor(playerCount: number): LudoSeats {
-  return playerCount <= 4 ? 4 : 6;
-}
-
+/**
+ * `arms` picks the board, independent of player count: 4 is the classic cross,
+ * 6 is the hexagon. Any player count from 2 up to that board's maximum works on either.
+ */
 export function createGame(
   players: { id: string; name: string }[],
   random: () => number = Math.random,
-  blockades = false
+  arms: LudoSeats = 4
 ): LudoSession {
-  if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
-    throw new Error(`Ludo requires ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
+  const max = MAX_PLAYERS[arms];
+  if (players.length < MIN_PLAYERS || players.length > max) {
+    const board = arms === 4 ? 'cross' : 'hexagon';
+    throw new Error(`Ludo ${board} board needs ${MIN_PLAYERS} to ${max} players`);
   }
   const seated: LudoPlayer[] = players.map((player, index) => ({
     id: player.id,
@@ -49,7 +51,7 @@ export function createGame(
   return {
     players: seated,
     tokens,
-    seats: seatsFor(seated.length),
+    seats: arms,
     currentPlayerIndex: 0,
     awaiting: 'roll',
     dice: null,
@@ -57,7 +59,6 @@ export function createGame(
     legalTokenIds: [],
     winnerId: null,
     status: `${seated[0].name}'s turn. Roll the dice.`,
-    blockades,
     random,
   };
 }
@@ -325,7 +326,7 @@ function capture(session: LudoSession, moved: LudoToken): boolean {
       token.progress <= last &&
       trackIndexFor(token.color, token.progress, session.seats) === landed
   );
-  // A blockade (2+) cannot be captured even when the house rule is off; capture needs exactly one.
+  // A stack of two or more tokens cannot be captured; capture needs exactly one opponent.
   if (opponents.length === 1) {
     opponents[0].progress = -1;
     return true;
@@ -346,98 +347,9 @@ function canMove(session: LudoSession, token: LudoToken, dice: number): boolean 
     return false;
   }
   if (token.progress < 0) {
-    if (dice !== 6) {
-      return false;
-    }
-    // Enter start square (progress 0); treat prior as -1 so that cell is checked.
-    return !pathBlocked(session, token, -1, 0);
+    return dice === 6;
   }
-  const dest = token.progress + dice;
-  if (dest > done) {
-    return false;
-  }
-  return !pathBlocked(session, token, token.progress, dest);
-}
-
-/**
- * True when an opponent blockade sits on any track square this move would enter
- * (from the square after `fromProgress` through `toProgress`, track only).
- */
-function pathBlocked(
-  session: LudoSession,
-  mover: LudoToken,
-  fromProgress: number,
-  toProgress: number
-): boolean {
-  if (!session.blockades) {
-    return false;
-  }
-  const last = lastTrackFor(session.seats);
-  for (let progress = fromProgress + 1; progress <= toProgress; progress++) {
-    if (progress < 0 || progress > last) {
-      continue;
-    }
-    const trackIndex = trackIndexFor(mover.color, progress, session.seats);
-    if (opponentBlockadeAt(session, trackIndex, mover.playerId)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function opponentBlockadeAt(
-  session: LudoSession,
-  trackIndex: number,
-  moverPlayerId: string
-): boolean {
-  const counts = new Map<string, number>();
-  const last = lastTrackFor(session.seats);
-  for (const token of session.tokens) {
-    if (token.progress < 0 || token.progress > last) {
-      continue;
-    }
-    if (trackIndexFor(token.color, token.progress, session.seats) !== trackIndex) {
-      continue;
-    }
-    counts.set(token.playerId, (counts.get(token.playerId) ?? 0) + 1);
-  }
-  for (const [playerId, count] of counts) {
-    if (playerId !== moverPlayerId && count >= 2) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/** Track indexes that currently hold a same-color stack of 2+. */
-export function blockedTrackIndexes(session: LudoSession): number[] {
-  if (!session.blockades) {
-    return [];
-  }
-  const byTrack = new Map<number, Map<string, number>>();
-  const last = lastTrackFor(session.seats);
-  for (const token of session.tokens) {
-    if (token.progress < 0 || token.progress > last) {
-      continue;
-    }
-    const trackIndex = trackIndexFor(token.color, token.progress, session.seats);
-    let perPlayer = byTrack.get(trackIndex);
-    if (!perPlayer) {
-      perPlayer = new Map();
-      byTrack.set(trackIndex, perPlayer);
-    }
-    perPlayer.set(token.playerId, (perPlayer.get(token.playerId) ?? 0) + 1);
-  }
-  const blocked: number[] = [];
-  for (const [trackIndex, perPlayer] of byTrack) {
-    for (const count of perPlayer.values()) {
-      if (count >= 2) {
-        blocked.push(trackIndex);
-        break;
-      }
-    }
-  }
-  return blocked.sort((a, b) => a - b);
+  return token.progress + dice <= done;
 }
 
 function current(session: LudoSession): LudoPlayer {

@@ -3,11 +3,10 @@
  * Low GUI (default): stealth borders, empty yards, row-of-dots tokens, plus center.
  * High GUI: classic filled yards / nests / home triangle.
  */
+/* Grid tracks and aspect ratio are set inline from the board payload (cross 15×15, hexagon 30×27). */
 .ludo-board {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(15, 1fr);
-  grid-template-rows: repeat(15, 1fr);
   width: min(100%, 420px);
   aspect-ratio: 1;
   margin: 8px auto;
@@ -18,7 +17,14 @@
   --ludo-token-green: #7aa87c;
   --ludo-token-yellow: #cbb86a;
   --ludo-token-blue: #6e9fc4;
+  --ludo-token-purple: #9c7bb0;
+  --ludo-token-orange: #d9924e;
   --ludo-low-line: var(--card-border, rgba(128, 128, 128, 0.28));
+}
+
+/* Six-seat hexagon has more squares, so it gets more room than the cross. */
+.ludo-board.ludo-board-six {
+  width: min(100%, 560px);
 }
 
 .ludo-cell {
@@ -114,6 +120,14 @@
   background: var(--ludo-token-blue);
 }
 
+.ludo-yard-nest .ludo-token.yard-spot.purple {
+  background: var(--ludo-token-purple);
+}
+
+.ludo-yard-nest .ludo-token.yard-spot.orange {
+  background: var(--ludo-token-orange);
+}
+
 /* 3×3 home overlay: outline + plus (not an X — less Ludo-shaped) */
 .ludo-home-tri {
   position: relative;
@@ -183,6 +197,14 @@
   background: var(--ludo-token-blue);
 }
 
+.ludo-token.purple {
+  background: var(--ludo-token-purple);
+}
+
+.ludo-token.orange {
+  background: var(--ludo-token-orange);
+}
+
 .ludo-token.legal {
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--vscode-focusBorder, #fff);
@@ -194,8 +216,6 @@
 
 .ludo-token.moving {
   position: absolute;
-  width: calc(100% / 15 * 0.58);
-  height: calc(100% / 15 * 0.58);
   margin: 0;
   z-index: 6;
   pointer-events: none;
@@ -575,4 +595,84 @@ body.gui-high .ludo-dice {
   color: #efe4cf;
   font-size: 12px;
   letter-spacing: 0.04em;
+}
+
+/* Six-seat hexagon: purple and orange seats (high GUI jewel tones). */
+body.gui-high {
+  --ludo-purple: #5b2a6b;
+  --ludo-purple-deep: #3a1747;
+  --ludo-purple-bright: #8e44ad;
+  --ludo-orange: #b85c12;
+  --ludo-orange-deep: #7a3a08;
+  --ludo-orange-bright: #e67e22;
+}
+
+body.gui-high .ludo-cell.home.purple {
+  background: linear-gradient(135deg, var(--ludo-purple-deep), var(--ludo-purple));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+body.gui-high .ludo-cell.home.orange {
+  background: linear-gradient(135deg, var(--ludo-orange-deep), var(--ludo-orange));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+body.gui-high .ludo-cell.yard.purple {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.08), transparent 45%),
+    linear-gradient(145deg, var(--ludo-purple), var(--ludo-purple-deep));
+  box-shadow: none;
+}
+
+body.gui-high .ludo-cell.yard.orange {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.08), transparent 45%),
+    linear-gradient(145deg, var(--ludo-orange), var(--ludo-orange-deep));
+  box-shadow: none;
+}
+
+body.gui-high .ludo-cell.start.purple {
+  background: linear-gradient(145deg, var(--ludo-purple-bright), var(--ludo-purple-deep));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+body.gui-high .ludo-cell.start.orange {
+  background: linear-gradient(145deg, var(--ludo-orange-bright), var(--ludo-orange-deep));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+body.gui-high .ludo-cell.start.purple::before {
+  content: '•';
+}
+
+body.gui-high .ludo-cell.start.orange::before {
+  content: '•';
+}
+
+body.gui-high .ludo-yard-nest.purple {
+  --nest-ring: var(--ludo-purple-bright);
+}
+
+body.gui-high .ludo-yard-nest.orange {
+  --nest-ring: var(--ludo-orange-bright);
+}
+
+body.gui-high .ludo-yard-nest .ludo-token.yard-spot.purple {
+  background:
+    radial-gradient(circle at 32% 28%, #c39bd3, var(--ludo-purple-bright) 48%, var(--ludo-purple-deep));
+}
+
+body.gui-high .ludo-yard-nest .ludo-token.yard-spot.orange {
+  background:
+    radial-gradient(circle at 32% 28%, #f8c471, var(--ludo-orange-bright) 48%, var(--ludo-orange-deep));
+}
+
+body.gui-high .ludo-token.purple {
+  background:
+    radial-gradient(circle at 32% 28%, #c39bd3, var(--ludo-purple-bright) 48%, var(--ludo-purple-deep));
+}
+
+body.gui-high .ludo-token.orange {
+  background:
+    radial-gradient(circle at 32% 28%, #f8c471, var(--ludo-orange-bright) 48%, var(--ludo-orange-deep));
 }

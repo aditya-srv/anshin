@@ -1,5 +1,5 @@
 import { listGames } from '../games/registry';
-import { boardPayload } from '../ludo/board';
+import { boardPayloads } from '../ludo/board';
 import { listTicTacToeVariants } from '../tictactoe/variants';
 
 export interface SidebarHtmlOptions {
@@ -26,7 +26,7 @@ export function buildSidebarHtml(opts: SidebarHtmlOptions): string {
   const bluffScriptUri = opts.assetUrl('bluff.js');
   const tttScriptUri = opts.assetUrl('tictactoe.js');
   const clientUri = opts.assetUrl('browser-client.js');
-  const boardJson = JSON.stringify(boardPayload()).replace(/</g, '\\u003c');
+  const boardJson = JSON.stringify(boardPayloads()).replace(/</g, '\\u003c');
   const hiddenInBrowser = browser ? ' hidden' : '';
 
   return `<!DOCTYPE html>
@@ -295,7 +295,7 @@ function unoSettingsHtml(): string {
 }
 
 function ludoSettingsHtml(): string {
-  return `<p class="game-blurb">Race four tokens home. · 2–4 players</p>
+  return `<p class="game-blurb">Race four tokens home. · 2–4 players on the cross, 5–6 on the hexagon</p>
       <label class="field">
         <span class="check-row">
           <input id="blockadesInput" type="checkbox" />

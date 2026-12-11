@@ -25,7 +25,10 @@
     { left: '80%', top: '50%' },
   ];
 
-  var boardMeta = null;
+  /** Board payloads keyed by seat count ('4' cross, '6' hexagon). */
+  var boards = null;
+  /** Seat count of the board currently drawn. */
+  var activeSeats = 4;
 
   function isHighGui() {
     return document.body.classList.contains('gui-high');
@@ -36,13 +39,29 @@
   }
 
   function layout() {
-    if (!boardMeta) {
-      boardMeta = boardData();
+    if (!boards) {
+      boards = boardData();
     }
-    if (!boardMeta) {
+    var meta = boards && boards[String(activeSeats)];
+    if (!meta) {
       throw new Error('Ludo board payload missing');
     }
-    return boardMeta;
+    return meta;
+  }
+
+  /** Swap the drawn board when the room moves between the cross and the hexagon. */
+  function switchBoard(seats) {
+    Object.keys(animating).forEach(function (id) {
+      cancelAnimation(id);
+    });
+    var board = document.getElementById('ludoBoard');
+    if (board) {
+      board.replaceChildren();
+    }
+    activeSeats = seats;
+    built = false;
+    prevById = {};
+    pendingGame = null;
   }
 
   function bind(send) {
@@ -70,24 +89,13 @@
     }
     try {
       var parsed = JSON.parse(node.textContent);
-      if (parsed && Array.isArray(parsed.cells) && parsed.startIndex && parsed.yardCorners) {
+      if (parsed && parsed['4'] && parsed['6']) {
         return parsed;
       }
       return null;
     } catch (err) {
       return null;
     }
-  }
-
-  function isYardNest(cell) {
-    var corners = layout().yardCorners;
-    if (cell.kind !== 'yard' || !cell.color || !corners[cell.color]) {
-      return false;
-    }
-    var corner = corners[cell.color];
-    var localRow = cell.row - corner[0];
-    var localCol = cell.col - corner[1];
-    return localRow >= 1 && localRow <= 4 && localCol >= 1 && localCol <= 4;
   }
 
   function samePlace(a, b) {
@@ -103,9 +111,9 @@
       return (token.index - meta.startIndex[token.color] + meta.trackLength) % meta.trackLength;
     }
     if (token.zone === 'home') {
-      return 51 + token.index;
+      return meta.lastTrack + 1 + token.index;
     }
-    return meta.done;
+    return meta.doneProgress;
   }
 
   function viewAt(color, progress) {
@@ -120,8 +128,8 @@
         color: color,
       };
     }
-    if (progress < meta.done) {
-      return { zone: 'home', index: progress - 51, color: color };
+    if (progress < meta.doneProgress) {
+      return { zone: 'home', index: progress - (meta.lastTrack + 1), color: color };
     }
     return { zone: 'done', index: null, color: color };
   }
@@ -165,6 +173,11 @@
       return board;
     }
     var meta = layout();
+    board.classList.toggle('ludo-board-six', activeSeats === 6);
+    /* minmax(0, 1fr) keeps tracks from growing past the board width on narrow sidebars. */
+    board.style.gridTemplateColumns = 'repeat(' + meta.cols + ', minmax(0, 1fr))';
+    board.style.gridTemplateRows = 'repeat(' + meta.rows + ', minmax(0, 1fr))';
+    board.style.aspectRatio = meta.cols + ' / ' + meta.rows;
     meta.cells.forEach(function (cell) {
       var el = document.createElement('div');
       el.className = 'ludo-cell ' + cell.kind;
@@ -177,7 +190,7 @@
       if (cell.start) {
         el.classList.add('start');
       }
-      if (isYardNest(cell)) {
+      if (cell.nest) {
         el.classList.add('nest');
       }
       el.style.gridRow = String(cell.row + 1);
@@ -189,22 +202,21 @@
       if (cell.homeStep !== undefined) {
         el.dataset.home = String(cell.homeStep);
       }
-      if (cell.yardSlot !== undefined) {
-        el.dataset.slot = String(cell.yardSlot);
+      if (cell.done) {
+        el.dataset.done = '1';
       }
       if (cell.color) {
         el.dataset.color = cell.color;
       }
       board.appendChild(el);
     });
-    Object.keys(meta.yardCorners).forEach(function (color) {
-      var corner = meta.yardCorners[color];
+    meta.yards.forEach(function (yard) {
       var nest = document.createElement('div');
-      nest.className = 'ludo-yard-nest ' + color;
-      nest.dataset.color = color;
+      nest.className = 'ludo-yard-nest ' + yard.color;
+      nest.dataset.color = yard.color;
       nest.setAttribute('aria-hidden', 'true');
-      nest.style.gridRow = corner[0] + 2 + ' / span 4';
-      nest.style.gridColumn = corner[1] + 2 + ' / span 4';
+      nest.style.gridRow = yard.row + 1 + ' / span ' + yard.rows;
+      nest.style.gridColumn = yard.col + 1 + ' / span ' + yard.cols;
       YARD_SPOTS_HIGH.forEach(function (spot, slot) {
         var pad = document.createElement('div');
         pad.className = 'ludo-yard-pad';
@@ -215,24 +227,33 @@
       });
       board.appendChild(nest);
     });
-    var homeTri = document.createElement('div');
-    homeTri.className = 'ludo-home-tri';
-    homeTri.setAttribute('aria-hidden', 'true');
-    board.appendChild(homeTri);
+    if (meta.hub) {
+      var homeTri = document.createElement('div');
+      homeTri.className = 'ludo-home-tri';
+      homeTri.setAttribute('aria-hidden', 'true');
+      homeTri.style.gridRow = meta.hub.row + 1 + ' / span ' + meta.hub.rows;
+      homeTri.style.gridColumn = meta.hub.col + 1 + ' / span ' + meta.hub.cols;
+      board.appendChild(homeTri);
+    }
     built = true;
     return board;
+  }
+
+  function yardNest(color) {
+    var yards = layout().yards;
+    for (var i = 0; i < yards.length; i++) {
+      if (yards[i].color === color) {
+        return yards[i];
+      }
+    }
+    return null;
   }
 
   function findCell(board, token) {
     var cells = board.querySelectorAll('.ludo-cell');
     for (var i = 0; i < cells.length; i++) {
       var cell = cells[i];
-      if (
-        token.zone === 'done' &&
-        cell.dataset.kind === 'center' &&
-        cell.style.gridRow === '8' &&
-        cell.style.gridColumn === '8'
-      ) {
+      if (token.zone === 'done' && cell.dataset.done === '1') {
         return cell;
       }
       if (token.zone === 'track' && cell.dataset.kind === 'track' && cell.dataset.track === String(token.index)) {
@@ -268,9 +289,10 @@
    * border does not shift the path off the grid cells.
    */
   function cellSize(board) {
+    var meta = layout();
     return {
-      w: board.clientWidth / 15,
-      h: board.clientHeight / 15,
+      w: board.clientWidth / meta.cols,
+      h: board.clientHeight / meta.rows,
     };
   }
 
@@ -301,19 +323,14 @@
   function boardPoint(board, token) {
     if (token.zone === 'yard') {
       var spot = yardSpots()[token.index];
-      var corner = layout().yardCorners[token.color];
-      if (!spot || !corner) {
+      var nest = yardNest(token.color);
+      if (!spot || !nest) {
         return null;
       }
       var size = cellSize(board);
-      /* Nest covers local 1–4 of the 6×6 yard. */
-      var nestLeft = (corner[1] + 1) * size.w;
-      var nestTop = (corner[0] + 1) * size.h;
-      var nestW = 4 * size.w;
-      var nestH = 4 * size.h;
       return {
-        x: nestLeft + nestW * (parseFloat(spot.left) / 100),
-        y: nestTop + nestH * (parseFloat(spot.top) / 100),
+        x: (nest.col + nest.cols * (parseFloat(spot.left) / 100)) * size.w,
+        y: (nest.row + nest.rows * (parseFloat(spot.top) / 100)) * size.h,
         row: null,
         col: null,
       };
@@ -551,8 +568,15 @@
   }
 
   function render(game) {
+    if (!game) {
+      return;
+    }
+    var seats = game.seats === 6 ? 6 : 4;
+    if (seats !== activeSeats) {
+      switchBoard(seats);
+    }
     var board = ensureBoard();
-    if (!board || !game) {
+    if (!board) {
       return;
     }
     pendingGame = game;

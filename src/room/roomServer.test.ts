@@ -644,27 +644,7 @@ describe('RoomServer', () => {
       assert.strictEqual(full.type, 'lobby');
       if (full.type === 'lobby') {
         assert.strictEqual(full.game, 'ludo');
-        assert.strictEqual(full.canStart, false);
-      }
-      send(sockets[0], { type: 'start' });
-      const rejected = await boxes[0].until('error');
-      assert.strictEqual(rejected.type, 'error');
-      if (rejected.type === 'error') {
-        assert.match(rejected.reason, /Ludo needs 2-4/);
-      }
-
-      sockets[4].close();
-      sockets[3].close();
-      let trimmed = await boxes[0].until('lobby');
-      const deadline = Date.now() + 1000;
-      while (trimmed.type === 'lobby' && trimmed.players.length > 3 && Date.now() < deadline) {
-        trimmed = await boxes[0].until('lobby');
-      }
-      assert.strictEqual(trimmed.type, 'lobby');
-      if (trimmed.type === 'lobby') {
-        assert.strictEqual(trimmed.game, 'ludo');
-        assert.strictEqual(trimmed.players.length, 3);
-        assert.strictEqual(trimmed.canStart, true);
+        assert.strictEqual(full.canStart, true);
       }
       send(sockets[0], { type: 'start' });
       const startedHand = await boxes[0].until('state');

@@ -1,6 +1,14 @@
 import assert from 'assert';
 import { describe, it } from 'node:test';
-import { START_INDEX, TRACK_LENGTH, boardCells, isSafeTrack, trackIndexFor } from './board';
+import {
+  boardLayout,
+  doneProgressFor,
+  isSafeTrack,
+  lastTrackFor,
+  startIndexFor,
+  trackIndexFor,
+  trackLengthFor,
+} from './board';
 import {
   blockedTrackIndexes,
   createGame,
@@ -12,7 +20,7 @@ import {
   setCurrentPlayer,
 } from './engine';
 import { ludoModule } from './module';
-import { LudoSession } from './types';
+import { LUDO_COLORS, LudoSession } from './types';
 
 const PLAYERS = [
   { id: 'p1', name: 'Ada' },
@@ -36,16 +44,87 @@ function token(session: LudoSession, id: string) {
 
 describe('ludo board', () => {
   it('has 52 track cells, four starts, and four stars', () => {
-    assert.strictEqual(TRACK_LENGTH, 52);
-    assert.deepStrictEqual(Object.values(START_INDEX), [0, 13, 26, 39]);
+    assert.strictEqual(trackLengthFor(4), 52);
+    assert.deepStrictEqual(
+      LUDO_COLORS.slice(0, 4).map((color) => startIndexFor(color)),
+      [0, 13, 26, 39]
+    );
     for (const index of [0, 8, 13, 21, 26, 34, 39, 47]) {
       assert.strictEqual(isSafeTrack(index), true);
     }
     assert.strictEqual(isSafeTrack(1), false);
-    const cells = boardCells();
+    const cells = boardLayout(4).cells;
     assert.strictEqual(cells.filter((cell) => cell.kind === 'track').length, 52);
-    assert.strictEqual(trackIndexFor('red', 50), 50);
-    assert.strictEqual(trackIndexFor('green', 0), 13);
+    assert.strictEqual(trackIndexFor('red', 50, 4), 50);
+    assert.strictEqual(trackIndexFor('green', 0, 4), 13);
+  });
+});
+
+describe('ludo six-seat hexagon board', () => {
+  const layout = boardLayout(6);
+  const track = layout.cells.filter((cell) => cell.kind === 'track');
+  const key = (row: number, col: number) => `${row},${col}`;
+
+  it('has a closed 78-square track with 6 starts and 12 safe squares', () => {
+    assert.strictEqual(trackLengthFor(6), 78);
+    assert.strictEqual(lastTrackFor(6), 76);
+    assert.strictEqual(doneProgressFor(6), 82);
+    assert.strictEqual(track.length, 78);
+    assert.strictEqual(new Set(track.map((cell) => key(cell.row, cell.col))).size, 78);
+    assert.strictEqual(track.filter((cell) => cell.start).length, 6);
+    assert.strictEqual(track.filter((cell) => cell.star || cell.start).length, 12);
+    const byIndex = new Map(track.map((cell) => [cell.trackIndex, cell]));
+    for (let index = 0; index < 78; index++) {
+      const here = byIndex.get(index)!;
+      const next = byIndex.get((index + 1) % 78)!;
+      assert.strictEqual(Math.abs(here.row - next.row) + Math.abs(here.col - next.col), 1, `step ${index}`);
+    }
+  });
+
+  it('gives every seat a five-square home lane and a single finish square', () => {
+    for (const color of LUDO_COLORS) {
+      const lane = layout.cells.filter((cell) => cell.kind === 'home' && cell.color === color);
+      assert.strictEqual(lane.length, 5, color);
+    }
+    const finish = layout.cells.filter((cell) => cell.done);
+    assert.strictEqual(finish.length, 1);
+    const occupied = new Set(layout.cells.map((cell) => key(cell.row, cell.col)));
+    assert.strictEqual(occupied.size, layout.cells.length, 'no two cells share a square');
+  });
+
+  it('places six yards of four nest squares just outside the board', () => {
+    assert.strictEqual(layout.yards.length, 6);
+    for (const yard of layout.yards) {
+      assert.strictEqual(yard.rows * yard.cols, 16);
+      assert.ok(yard.row >= 0 && yard.col >= 0 && yard.row + yard.rows <= layout.rows);
+      assert.ok(yard.col + yard.cols <= layout.cols);
+    }
+    assert.strictEqual(layout.hub, null);
+  });
+
+  it('seats five players on the hexagon and wins when the last piece reaches the centre', () => {
+    const five = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `P${n}` }));
+    let session = createGame(five, fixed([1]));
+    assert.strictEqual(session.seats, 6);
+    assert.strictEqual(session.players[4].color, 'purple');
+    session = placeToken(session, 'p1:0', 81);
+    session = placeToken(session, 'p1:1', 82);
+    session = placeToken(session, 'p1:2', 82);
+    session = placeToken(session, 'p1:3', 82);
+    const finished = rollDice(session, 'p1', 1);
+    assert.strictEqual(finished.ok, true);
+    if (!finished.ok) {
+      return;
+    }
+    assert.strictEqual(token(finished.session, 'p1:0').progress, 82);
+    assert.strictEqual(finished.session.winnerId, 'p1');
+  });
+
+  it('rejects more than six players and keeps four seats for two to four', () => {
+    const seven = Array.from({ length: 7 }, (_, n) => ({ id: `p${n}`, name: `P${n}` }));
+    assert.throws(() => createGame(seven, fixed([1])), /2 to 6 players/);
+    assert.strictEqual(createGame(PLAYERS, fixed([1])).seats, 4);
+    assert.strictEqual(createGame(PLAYERS.concat({ id: 'p3', name: 'Cy' }), fixed([1])).seats, 4);
   });
 });
 
@@ -182,7 +261,7 @@ describe('ludo rules', () => {
     }
     assert.strictEqual(token(blockedLand.session, 'p1:0').progress, 0);
     assert.strictEqual(blockedLand.session.currentPlayerIndex, 1);
-    assert.deepStrictEqual(blockedTrackIndexes(land), [trackIndexFor('green', progressOn('green', 1))]);
+    assert.deepStrictEqual(blockedTrackIndexes(land), [trackIndexFor('green', progressOn('green', 1), 4)]);
 
     let pass = createGame(PLAYERS, fixed([2]), true);
     pass = placeToken(pass, 'p1:0', 0);
@@ -215,7 +294,7 @@ describe('ludo rules', () => {
     }
     assert.strictEqual(token(joined.session, 'p1:0').progress, 1);
     assert.strictEqual(token(joined.session, 'p1:1').progress, 1);
-    assert.deepStrictEqual(blockedTrackIndexes(joined.session), [trackIndexFor('red', 1)]);
+    assert.deepStrictEqual(blockedTrackIndexes(joined.session), [trackIndexFor('red', 1, 4)]);
   });
 
   it('requires an exact roll to finish and grants another roll when a piece goes home', () => {
@@ -440,6 +519,6 @@ describe('ludo rules', () => {
 });
 
 function progressOn(color: 'red' | 'green' | 'yellow' | 'blue', absolute: number): number {
-  const start = color === 'red' ? 0 : color === 'green' ? 13 : color === 'yellow' ? 26 : 39;
-  return (absolute - start + TRACK_LENGTH) % TRACK_LENGTH;
+  const start = startIndexFor(color);
+  return (absolute - start + trackLengthFor(4)) % trackLengthFor(4);
 }

@@ -7,6 +7,8 @@ import {
   PersonalizeContext,
 } from '../games/types';
 import {
+  MAX_PLAYERS,
+  MIN_PLAYERS,
   blockedTrackIndexes,
   createGame,
   diceFromRandom,
@@ -16,6 +18,7 @@ import {
   rollDice,
   tokenView,
 } from './engine';
+import { doneProgressFor } from './board';
 import { LudoPublicState, LudoSession } from './types';
 
 function settled(result: { ok: true; session: LudoSession } | { ok: false; reason: string }): ApplyResult<LudoSession> {
@@ -44,8 +47,8 @@ function chooseTimeoutMove(session: LudoSession, playerId: string, random: () =>
 export const ludoModule: GameModule<LudoSession, LudoPublicState> = {
   id: 'ludo',
   label: 'Ludo',
-  minPlayers: 2,
-  maxPlayers: 4,
+  minPlayers: MIN_PLAYERS,
+  maxPlayers: MAX_PLAYERS,
   create(players: GamePlayer[], random: () => number, options: GameOptions): LudoSession {
     return createGame(players, random, options.blockades === true);
   },
@@ -87,9 +90,12 @@ export const ludoModule: GameModule<LudoSession, LudoPublicState> = {
         name: player.name,
         color: player.color,
         connected: context.connected(player.id),
-        tokensHome: session.tokens.filter((token) => token.playerId === player.id && token.progress === 56).length,
+        tokensHome: session.tokens.filter(
+          (token) => token.playerId === player.id && token.progress === doneProgressFor(session.seats)
+        ).length,
       })),
-      tokens: session.tokens.map(tokenView),
+      tokens: session.tokens.map((token) => tokenView(token, session.seats)),
+      seats: session.seats,
       currentPlayerId: currentId,
       yourPlayerId: playerId,
       awaiting: session.awaiting,

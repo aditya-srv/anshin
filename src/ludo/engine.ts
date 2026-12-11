@@ -1,20 +1,34 @@
-import { DONE_PROGRESS, LAST_TRACK, isSafeTrack, trackIndexFor } from './board';
-import { LUDO_COLORS, LudoPlayer, LudoSession, LudoToken, LudoTokenView, LudoZone } from './types';
+import { doneProgressFor, isSafeTrack, lastTrackFor, trackIndexFor } from './board';
+import {
+  LUDO_COLORS,
+  LudoPlayer,
+  LudoSeats,
+  LudoSession,
+  LudoToken,
+  LudoTokenView,
+  LudoZone,
+} from './types';
 
 export const TOKENS_PER_PLAYER = 4;
-const DONE = DONE_PROGRESS;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 6;
 
 export type LudoResult =
   | { ok: true; session: LudoSession }
   | { ok: false; reason: string };
+
+/** Up to four players use the classic cross; five or six use the hexagon. */
+export function seatsFor(playerCount: number): LudoSeats {
+  return playerCount <= 4 ? 4 : 6;
+}
 
 export function createGame(
   players: { id: string; name: string }[],
   random: () => number = Math.random,
   blockades = false
 ): LudoSession {
-  if (players.length < 2 || players.length > 4) {
-    throw new Error('Ludo requires 2 to 4 players');
+  if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
+    throw new Error(`Ludo requires ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
   }
   const seated: LudoPlayer[] = players.map((player, index) => ({
     id: player.id,
@@ -35,6 +49,7 @@ export function createGame(
   return {
     players: seated,
     tokens,
+    seats: seatsFor(seated.length),
     currentPlayerIndex: 0,
     awaiting: 'roll',
     dice: null,
@@ -112,7 +127,7 @@ export function placeToken(session: LudoSession, tokenId: string, progress: numb
   if (!token) {
     throw new Error(`Unknown token ${tokenId}`);
   }
-  if (!Number.isInteger(progress) || progress < -1 || progress > DONE) {
+  if (!Number.isInteger(progress) || progress < -1 || progress > doneProgressFor(session.seats)) {
     throw new Error('Progress out of range');
   }
   token.progress = progress;
@@ -174,13 +189,13 @@ export function dropPlayer(session: LudoSession, playerId: string): LudoSession 
   return next;
 }
 
-export function tokenView(token: LudoToken): LudoTokenView {
+export function tokenView(token: LudoToken, seats: LudoSeats): LudoTokenView {
   return {
     id: token.id,
     playerId: token.playerId,
     color: token.color,
-    zone: zoneOf(token.progress),
-    index: viewIndex(token),
+    zone: zoneOf(token.progress, seats),
+    index: viewIndex(token, seats),
   };
 }
 
@@ -286,18 +301,20 @@ function applyTokenMove(
     token.progress += dice;
     captured = capture(session, token);
   }
-  const finished = token.progress === DONE && prior !== DONE;
-  if (session.tokens.filter((item) => item.playerId === token.playerId && item.progress === DONE).length === TOKENS_PER_PLAYER) {
+  const done = doneProgressFor(session.seats);
+  const finished = token.progress === done && prior !== done;
+  if (session.tokens.filter((item) => item.playerId === token.playerId && item.progress === done).length === TOKENS_PER_PLAYER) {
     session.winnerId = token.playerId;
   }
   return { captured, finished };
 }
 
 function capture(session: LudoSession, moved: LudoToken): boolean {
-  if (moved.progress < 0 || moved.progress > LAST_TRACK) {
+  const last = lastTrackFor(session.seats);
+  if (moved.progress < 0 || moved.progress > last) {
     return false;
   }
-  const landed = trackIndexFor(moved.color, moved.progress);
+  const landed = trackIndexFor(moved.color, moved.progress, session.seats);
   if (isSafeTrack(landed)) {
     return false;
   }
@@ -305,8 +322,8 @@ function capture(session: LudoSession, moved: LudoToken): boolean {
     (token) =>
       token.playerId !== moved.playerId &&
       token.progress >= 0 &&
-      token.progress <= LAST_TRACK &&
-      trackIndexFor(token.color, token.progress) === landed
+      token.progress <= last &&
+      trackIndexFor(token.color, token.progress, session.seats) === landed
   );
   // A blockade (2+) cannot be captured even when the house rule is off; capture needs exactly one.
   if (opponents.length === 1) {
@@ -324,7 +341,8 @@ function legalTokenIds(session: LudoSession, dice: number): string[] {
 }
 
 function canMove(session: LudoSession, token: LudoToken, dice: number): boolean {
-  if (token.progress === DONE) {
+  const done = doneProgressFor(session.seats);
+  if (token.progress === done) {
     return false;
   }
   if (token.progress < 0) {
@@ -335,7 +353,7 @@ function canMove(session: LudoSession, token: LudoToken, dice: number): boolean 
     return !pathBlocked(session, token, -1, 0);
   }
   const dest = token.progress + dice;
-  if (dest > DONE) {
+  if (dest > done) {
     return false;
   }
   return !pathBlocked(session, token, token.progress, dest);
@@ -354,11 +372,12 @@ function pathBlocked(
   if (!session.blockades) {
     return false;
   }
+  const last = lastTrackFor(session.seats);
   for (let progress = fromProgress + 1; progress <= toProgress; progress++) {
-    if (progress < 0 || progress > LAST_TRACK) {
+    if (progress < 0 || progress > last) {
       continue;
     }
-    const trackIndex = trackIndexFor(mover.color, progress);
+    const trackIndex = trackIndexFor(mover.color, progress, session.seats);
     if (opponentBlockadeAt(session, trackIndex, mover.playerId)) {
       return true;
     }
@@ -372,11 +391,12 @@ function opponentBlockadeAt(
   moverPlayerId: string
 ): boolean {
   const counts = new Map<string, number>();
+  const last = lastTrackFor(session.seats);
   for (const token of session.tokens) {
-    if (token.progress < 0 || token.progress > LAST_TRACK) {
+    if (token.progress < 0 || token.progress > last) {
       continue;
     }
-    if (trackIndexFor(token.color, token.progress) !== trackIndex) {
+    if (trackIndexFor(token.color, token.progress, session.seats) !== trackIndex) {
       continue;
     }
     counts.set(token.playerId, (counts.get(token.playerId) ?? 0) + 1);
@@ -395,11 +415,12 @@ export function blockedTrackIndexes(session: LudoSession): number[] {
     return [];
   }
   const byTrack = new Map<number, Map<string, number>>();
+  const last = lastTrackFor(session.seats);
   for (const token of session.tokens) {
-    if (token.progress < 0 || token.progress > LAST_TRACK) {
+    if (token.progress < 0 || token.progress > last) {
       continue;
     }
-    const trackIndex = trackIndexFor(token.color, token.progress);
+    const trackIndex = trackIndexFor(token.color, token.progress, session.seats);
     let perPlayer = byTrack.get(trackIndex);
     if (!perPlayer) {
       perPlayer = new Map();
@@ -423,29 +444,30 @@ function current(session: LudoSession): LudoPlayer {
   return session.players[session.currentPlayerIndex];
 }
 
-function zoneOf(progress: number): LudoZone {
+function zoneOf(progress: number, seats: LudoSeats): LudoZone {
   if (progress < 0) {
     return 'yard';
   }
-  if (progress <= LAST_TRACK) {
+  if (progress <= lastTrackFor(seats)) {
     return 'track';
   }
-  if (progress < DONE) {
+  if (progress < doneProgressFor(seats)) {
     return 'home';
   }
   return 'done';
 }
 
-function viewIndex(token: LudoToken): number | null {
+function viewIndex(token: LudoToken, seats: LudoSeats): number | null {
   if (token.progress < 0) {
     const slot = Number(token.id.slice(token.id.lastIndexOf(':') + 1));
     return Number.isInteger(slot) ? slot : 0;
   }
-  if (token.progress <= LAST_TRACK) {
-    return trackIndexFor(token.color, token.progress);
+  const last = lastTrackFor(seats);
+  if (token.progress <= last) {
+    return trackIndexFor(token.color, token.progress, seats);
   }
-  if (token.progress < DONE) {
-    return token.progress - 51;
+  if (token.progress < doneProgressFor(seats)) {
+    return token.progress - (last + 1);
   }
   return null;
 }

@@ -670,3 +670,247 @@ body.gui-high .ludo-token.orange {
   background:
     radial-gradient(circle at 32% 28%, #f8c471, var(--ludo-orange-bright) 48%, var(--ludo-orange-deep));
 }
+
+/* ---------- 6-seat radial hexagon board ---------- */
+
+.ludo-board.ludo-board-radial {
+  display: block;
+  position: relative;
+  width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ludo-radial-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ludo-radial-tokens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ludo-token.radial-token,
+body.gui-high .ludo-token.radial-token {
+  position: absolute;
+  width: 3.6%;
+  height: 3.6%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  z-index: 4;
+}
+
+.ludo-rhex-outer {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: var(--vscode-panel-border, #555);
+  stroke-width: 6;
+}
+
+.ludo-rcell {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: var(--vscode-panel-border, #555);
+  stroke-width: 2;
+}
+
+.ludo-rcell.home.red,
+.ludo-rcell.start.red,
+.ludo-ryard.red,
+.ludo-rwedge.red {
+  fill: var(--ludo-token-red, #d9534f);
+}
+
+.ludo-rcell.home.green,
+.ludo-rcell.start.green,
+.ludo-ryard.green,
+.ludo-rwedge.green {
+  fill: var(--ludo-token-green, #4caf50);
+}
+
+.ludo-rcell.home.yellow,
+.ludo-rcell.start.yellow,
+.ludo-ryard.yellow,
+.ludo-rwedge.yellow {
+  fill: var(--ludo-token-yellow, #f0ad4e);
+}
+
+.ludo-rcell.home.blue,
+.ludo-rcell.start.blue,
+.ludo-ryard.blue,
+.ludo-rwedge.blue {
+  fill: var(--ludo-token-blue, #3b82f6);
+}
+
+.ludo-rcell.home.purple,
+.ludo-rcell.start.purple,
+.ludo-ryard.purple,
+.ludo-rwedge.purple {
+  fill: var(--ludo-token-purple, #9b59b6);
+}
+
+.ludo-rcell.home.orange,
+.ludo-rcell.start.orange,
+.ludo-ryard.orange,
+.ludo-rwedge.orange {
+  fill: var(--ludo-token-orange, #e67e22);
+}
+
+.ludo-ryard {
+  stroke: var(--vscode-panel-border, #333);
+  stroke-width: 4;
+}
+
+.ludo-rpad {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5;
+}
+
+.ludo-rwedge {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 2;
+}
+
+.ludo-rhub-outline {
+  fill: none;
+  stroke: var(--vscode-panel-border, #333);
+  stroke-width: 4;
+}
+
+.ludo-rhub-ring {
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5;
+}
+
+.ludo-rhub-core {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 2.5;
+}
+
+.ludo-rhub-emblem {
+  fill: var(--vscode-foreground, #ccc);
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.ludo-rglyph {
+  fill: var(--vscode-foreground, #ccc);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.ludo-rglyph.arrow {
+  fill: #111;
+}
+
+/* High GUI radial hexagon: same warm parchment & deep jewel tones as the cross */
+body.gui-high .ludo-board.ludo-board-radial {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.gui-high .ludo-rhex-outer {
+  fill: var(--ludo-wood-inner, #3b2a1c);
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 12;
+}
+
+body.gui-high .ludo-rcell {
+  fill: var(--ludo-track, #d9cbb3);
+  stroke: var(--ludo-track-line, #2a2118);
+  stroke-width: 2.2;
+}
+
+body.gui-high .ludo-rcell.home.red,
+body.gui-high .ludo-rcell.start.red,
+body.gui-high .ludo-ryard.red,
+body.gui-high .ludo-rwedge.red {
+  fill: var(--ludo-red, #8b1515);
+}
+
+body.gui-high .ludo-rcell.home.green,
+body.gui-high .ludo-rcell.start.green,
+body.gui-high .ludo-ryard.green,
+body.gui-high .ludo-rwedge.green {
+  fill: var(--ludo-green, #14532d);
+}
+
+body.gui-high .ludo-rcell.home.yellow,
+body.gui-high .ludo-rcell.start.yellow,
+body.gui-high .ludo-ryard.yellow,
+body.gui-high .ludo-rwedge.yellow {
+  fill: var(--ludo-yellow, #a67c00);
+}
+
+body.gui-high .ludo-rcell.home.blue,
+body.gui-high .ludo-rcell.start.blue,
+body.gui-high .ludo-ryard.blue,
+body.gui-high .ludo-rwedge.blue {
+  fill: var(--ludo-blue, #0b3d91);
+}
+
+body.gui-high .ludo-rcell.home.purple,
+body.gui-high .ludo-rcell.start.purple,
+body.gui-high .ludo-ryard.purple,
+body.gui-high .ludo-rwedge.purple {
+  fill: var(--ludo-purple, #5b2c6f);
+}
+
+body.gui-high .ludo-rcell.home.orange,
+body.gui-high .ludo-rcell.start.orange,
+body.gui-high .ludo-ryard.orange,
+body.gui-high .ludo-rwedge.orange {
+  fill: var(--ludo-orange, #a04000);
+}
+
+body.gui-high .ludo-ryard {
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 5;
+}
+
+body.gui-high .ludo-rpad {
+  fill: var(--ludo-nest, #efe4cf);
+  stroke: var(--ludo-track-line, #2a2118);
+  stroke-width: 2.5;
+}
+
+body.gui-high .ludo-rhub-outline {
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 5;
+}
+
+body.gui-high .ludo-rhub-ring {
+  fill: rgba(239, 228, 207, 0.28);
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 2.5;
+}
+
+body.gui-high .ludo-rhub-core {
+  fill: var(--ludo-wood-inner, #3b2a1c);
+  stroke: var(--ludo-yellow-bright, #e0a800);
+  stroke-width: 3.5;
+}
+
+body.gui-high .ludo-rhub-emblem {
+  fill: var(--ludo-nest, #efe4cf);
+  font-size: 40px;
+}
+
+body.gui-high .ludo-rglyph.star {
+  fill: var(--ludo-track-line, #2a2118);
+}
+
+body.gui-high .ludo-rglyph.arrow {
+  fill: var(--ludo-nest, #efe4cf);
+}

@@ -167,13 +167,195 @@
     return steps;
   }
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var SEAT_COLORS = ['red', 'green', 'yellow', 'blue', 'purple', 'orange'];
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    return el;
+  }
+
+  function hexPoints(cx, cy, r) {
+    var pts = [];
+    for (var i = 0; i < 6; i++) {
+      var rad = (i * 60 * Math.PI) / 180;
+      pts.push((cx + r * Math.cos(rad)).toFixed(2) + ',' + (cy + r * Math.sin(rad)).toFixed(2));
+    }
+    return pts.join(' ');
+  }
+
+  function buildRadialBoard(board, radial) {
+    var cx = radial.size / 2;
+    var cy = radial.size / 2;
+    board.classList.add('ludo-board-six', 'ludo-board-radial');
+    board.style.gridTemplateColumns = '';
+    board.style.gridTemplateRows = '';
+    board.style.aspectRatio = '1 / 1';
+
+    var svg = svgEl('svg', {
+      class: 'ludo-radial-svg',
+      viewBox: '0 0 ' + radial.size + ' ' + radial.size,
+      'aria-hidden': 'true',
+    });
+
+    /* Outer flat-top hexagon frame. */
+    svg.appendChild(
+      svgEl('polygon', {
+        class: 'ludo-rhex-outer',
+        points: hexPoints(cx, cy, radial.outerRadius),
+      })
+    );
+
+    /* Radial arm cells (track + home). */
+    var cellsGroup = svgEl('g', { class: 'ludo-rcells' });
+    radial.cells.forEach(function (cell) {
+      if (cell.kind === 'center') {
+        return;
+      }
+      var cls = 'ludo-rcell ' + cell.kind;
+      if (cell.color) {
+        cls += ' ' + cell.color;
+      }
+      if (cell.start) {
+        cls += ' start';
+      }
+      if (cell.star) {
+        cls += ' star';
+      }
+      var g = svgEl('g', {
+        transform: 'translate(' + cell.x + ',' + cell.y + ') rotate(' + cell.angle + ')',
+      });
+      g.appendChild(
+        svgEl('rect', {
+          class: cls,
+          x: (-cell.w / 2).toFixed(2),
+          y: (-cell.h / 2).toFixed(2),
+          width: cell.w.toFixed(2),
+          height: cell.h.toFixed(2),
+        })
+      );
+      if (cell.star) {
+        var star = svgEl('text', {
+          class: 'ludo-rglyph star',
+          x: 0,
+          y: 0,
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+        });
+        star.textContent = '★';
+        g.appendChild(star);
+      } else if (cell.start) {
+        var arrow = svgEl('text', {
+          class: 'ludo-rglyph arrow',
+          x: 0,
+          y: 0,
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+        });
+        arrow.textContent = '↓';
+        g.appendChild(arrow);
+      }
+      cellsGroup.appendChild(g);
+    });
+    svg.appendChild(cellsGroup);
+
+    /* Six circular yards with four circular nest pads each. */
+    var yardsGroup = svgEl('g', { class: 'ludo-ryards' });
+    radial.yards.forEach(function (yard) {
+      yardsGroup.appendChild(
+        svgEl('circle', {
+          class: 'ludo-ryard ' + yard.color,
+          cx: yard.cx,
+          cy: yard.cy,
+          r: yard.r,
+        })
+      );
+      yard.spots.forEach(function (spot) {
+        yardsGroup.appendChild(
+          svgEl('circle', {
+            class: 'ludo-rpad',
+            cx: spot.x,
+            cy: spot.y,
+            r: 18,
+          })
+        );
+      });
+    });
+    svg.appendChild(yardsGroup);
+
+    /* Center home hexagon divided into 6 colored wedges (one per arm). */
+    var hubGroup = svgEl('g', { class: 'ludo-rhub' });
+    for (var s = 0; s < 6; s++) {
+      var a1 = ((-120 + s * 60) * Math.PI) / 180;
+      var a2 = ((-60 + s * 60) * Math.PI) / 180;
+      var x1 = (cx + radial.hubRadius * Math.cos(a1)).toFixed(2);
+      var y1 = (cy + radial.hubRadius * Math.sin(a1)).toFixed(2);
+      var x2 = (cx + radial.hubRadius * Math.cos(a2)).toFixed(2);
+      var y2 = (cy + radial.hubRadius * Math.sin(a2)).toFixed(2);
+      hubGroup.appendChild(
+        svgEl('polygon', {
+          class: 'ludo-rwedge ' + SEAT_COLORS[s],
+          points: cx + ',' + cy + ' ' + x1 + ',' + y1 + ' ' + x2 + ',' + y2,
+        })
+      );
+    }
+    hubGroup.appendChild(
+      svgEl('polygon', {
+        class: 'ludo-rhub-outline',
+        points: hexPoints(cx, cy, radial.hubRadius),
+      })
+    );
+    hubGroup.appendChild(
+      svgEl('circle', {
+        class: 'ludo-rhub-ring',
+        cx: cx,
+        cy: cy,
+        r: 58,
+      })
+    );
+    hubGroup.appendChild(
+      svgEl('circle', {
+        class: 'ludo-rhub-core',
+        cx: cx,
+        cy: cy,
+        r: 44,
+      })
+    );
+    var emblem = svgEl('text', {
+      class: 'ludo-rhub-emblem',
+      x: cx,
+      y: cy + 2,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+    });
+    emblem.textContent = '★';
+    hubGroup.appendChild(emblem);
+    svg.appendChild(hubGroup);
+
+    board.appendChild(svg);
+
+    var tokenLayer = document.createElement('div');
+    tokenLayer.className = 'ludo-radial-tokens';
+    board.appendChild(tokenLayer);
+  }
+
   function ensureBoard() {
     var board = document.getElementById('ludoBoard');
     if (!board || built) {
       return board;
     }
     var meta = layout();
-    board.classList.toggle('ludo-board-six', activeSeats === 6);
+    if (meta.radial) {
+      buildRadialBoard(board, meta.radial);
+      built = true;
+      return board;
+    }
+    board.classList.remove('ludo-board-six', 'ludo-board-radial');
     /* minmax(0, 1fr) keeps tracks from growing past the board width on narrow sidebars. */
     board.style.gridTemplateColumns = 'repeat(' + meta.cols + ', minmax(0, 1fr))';
     board.style.gridTemplateRows = 'repeat(' + meta.rows + ', minmax(0, 1fr))';
@@ -320,7 +502,49 @@
     };
   }
 
+  function radialCoords(radial, token) {
+    if (token.zone === 'yard') {
+      for (var i = 0; i < radial.yards.length; i++) {
+        if (radial.yards[i].color === token.color) {
+          return radial.yards[i].spots[token.index] || null;
+        }
+      }
+      return null;
+    }
+    for (var j = 0; j < radial.cells.length; j++) {
+      var cell = radial.cells[j];
+      if (token.zone === 'done' && cell.done) {
+        return { x: cell.x, y: cell.y };
+      }
+      if (token.zone === 'track' && cell.kind === 'track' && cell.trackIndex === token.index) {
+        return { x: cell.x, y: cell.y };
+      }
+      if (
+        token.zone === 'home' &&
+        cell.kind === 'home' &&
+        cell.color === token.color &&
+        cell.homeStep === token.index
+      ) {
+        return { x: cell.x, y: cell.y };
+      }
+    }
+    return null;
+  }
+
   function boardPoint(board, token) {
+    var meta = layout();
+    if (meta.radial) {
+      var pt = radialCoords(meta.radial, token);
+      if (!pt) {
+        return null;
+      }
+      return {
+        x: (pt.x / meta.radial.size) * board.clientWidth,
+        y: (pt.y / meta.radial.size) * board.clientHeight,
+        row: null,
+        col: null,
+      };
+    }
     if (token.zone === 'yard') {
       var spot = yardSpots()[token.index];
       var nest = yardNest(token.color);
@@ -441,9 +665,16 @@
     el.type = 'button';
     el.className = 'ludo-token moving ' + token.color;
     el.disabled = true;
-    var size = cellSize(board);
-    el.style.width = size.w * 0.58 + 'px';
-    el.style.height = size.h * 0.58 + 'px';
+    var meta = layout();
+    if (meta.radial) {
+      var px = board.clientWidth * 0.036;
+      el.style.width = px + 'px';
+      el.style.height = px + 'px';
+    } else {
+      var size = cellSize(board);
+      el.style.width = size.w * 0.58 + 'px';
+      el.style.height = size.h * 0.58 + 'px';
+    }
     el.style.left = points[0].x + 'px';
     el.style.top = points[0].y + 'px';
     el.style.transform = 'translate(-50%, -50%)';
@@ -502,6 +733,44 @@
     board.querySelectorAll('.ludo-token:not(.moving)').forEach(function (token) {
       token.remove();
     });
+    var meta = layout();
+    if (meta.radial) {
+      var layer = board.querySelector('.ludo-radial-tokens');
+      if (!layer) {
+        return;
+      }
+      var seen = {};
+      (game.tokens || []).forEach(function (token) {
+        if (animating[token.id] || skipIds[token.id]) {
+          return;
+        }
+        var pt = radialCoords(meta.radial, token);
+        if (!pt) {
+          return;
+        }
+        var key = token.zone + ':' + token.color + ':' + token.index;
+        var count = seen[key] || 0;
+        seen[key] = count + 1;
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ludo-token radial-token ' + token.color;
+        el.dataset.tokenId = token.id;
+        el.style.left = (pt.x / meta.radial.size) * 100 + '%';
+        el.style.top = (pt.y / meta.radial.size) * 100 + '%';
+        el.style.transform =
+          'translate(calc(-50% + ' + count * 4 + 'px), calc(-50% + ' + count * 3 + 'px))';
+        if (legal[token.id]) {
+          el.classList.add('legal');
+          el.addEventListener('click', function () {
+            post({ type: 'action', action: { type: 'move', tokenId: token.id } });
+          });
+        } else {
+          el.disabled = true;
+        }
+        layer.appendChild(el);
+      });
+      return;
+    }
     (game.tokens || []).forEach(function (token) {
       if (animating[token.id] || skipIds[token.id]) {
         return;

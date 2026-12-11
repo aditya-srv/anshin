@@ -1531,6 +1531,250 @@ body.gui-high .ludo-token.orange {
     radial-gradient(circle at 32% 28%, #f8c471, var(--ludo-orange-bright) 48%, var(--ludo-orange-deep));
 }
 
+/* ---------- 6-seat radial hexagon board ---------- */
+
+.ludo-board.ludo-board-radial {
+  display: block;
+  position: relative;
+  width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ludo-radial-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ludo-radial-tokens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ludo-token.radial-token,
+body.gui-high .ludo-token.radial-token {
+  position: absolute;
+  width: 3.6%;
+  height: 3.6%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  z-index: 4;
+}
+
+.ludo-rhex-outer {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: var(--vscode-panel-border, #555);
+  stroke-width: 6;
+}
+
+.ludo-rcell {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: var(--vscode-panel-border, #555);
+  stroke-width: 2;
+}
+
+.ludo-rcell.home.red,
+.ludo-rcell.start.red,
+.ludo-ryard.red,
+.ludo-rwedge.red {
+  fill: var(--ludo-token-red, #d9534f);
+}
+
+.ludo-rcell.home.green,
+.ludo-rcell.start.green,
+.ludo-ryard.green,
+.ludo-rwedge.green {
+  fill: var(--ludo-token-green, #4caf50);
+}
+
+.ludo-rcell.home.yellow,
+.ludo-rcell.start.yellow,
+.ludo-ryard.yellow,
+.ludo-rwedge.yellow {
+  fill: var(--ludo-token-yellow, #f0ad4e);
+}
+
+.ludo-rcell.home.blue,
+.ludo-rcell.start.blue,
+.ludo-ryard.blue,
+.ludo-rwedge.blue {
+  fill: var(--ludo-token-blue, #3b82f6);
+}
+
+.ludo-rcell.home.purple,
+.ludo-rcell.start.purple,
+.ludo-ryard.purple,
+.ludo-rwedge.purple {
+  fill: var(--ludo-token-purple, #9b59b6);
+}
+
+.ludo-rcell.home.orange,
+.ludo-rcell.start.orange,
+.ludo-ryard.orange,
+.ludo-rwedge.orange {
+  fill: var(--ludo-token-orange, #e67e22);
+}
+
+.ludo-ryard {
+  stroke: var(--vscode-panel-border, #333);
+  stroke-width: 4;
+}
+
+.ludo-rpad {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5;
+}
+
+.ludo-rwedge {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 2;
+}
+
+.ludo-rhub-outline {
+  fill: none;
+  stroke: var(--vscode-panel-border, #333);
+  stroke-width: 4;
+}
+
+.ludo-rhub-ring {
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5;
+}
+
+.ludo-rhub-core {
+  fill: var(--vscode-editor-background, #1e1e1e);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 2.5;
+}
+
+.ludo-rhub-emblem {
+  fill: var(--vscode-foreground, #ccc);
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.ludo-rglyph {
+  fill: var(--vscode-foreground, #ccc);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.ludo-rglyph.arrow {
+  fill: #111;
+}
+
+/* High GUI radial hexagon: same warm parchment & deep jewel tones as the cross */
+body.gui-high .ludo-board.ludo-board-radial {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.gui-high .ludo-rhex-outer {
+  fill: var(--ludo-wood-inner, #3b2a1c);
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 12;
+}
+
+body.gui-high .ludo-rcell {
+  fill: var(--ludo-track, #d9cbb3);
+  stroke: var(--ludo-track-line, #2a2118);
+  stroke-width: 2.2;
+}
+
+body.gui-high .ludo-rcell.home.red,
+body.gui-high .ludo-rcell.start.red,
+body.gui-high .ludo-ryard.red,
+body.gui-high .ludo-rwedge.red {
+  fill: var(--ludo-red, #8b1515);
+}
+
+body.gui-high .ludo-rcell.home.green,
+body.gui-high .ludo-rcell.start.green,
+body.gui-high .ludo-ryard.green,
+body.gui-high .ludo-rwedge.green {
+  fill: var(--ludo-green, #14532d);
+}
+
+body.gui-high .ludo-rcell.home.yellow,
+body.gui-high .ludo-rcell.start.yellow,
+body.gui-high .ludo-ryard.yellow,
+body.gui-high .ludo-rwedge.yellow {
+  fill: var(--ludo-yellow, #a67c00);
+}
+
+body.gui-high .ludo-rcell.home.blue,
+body.gui-high .ludo-rcell.start.blue,
+body.gui-high .ludo-ryard.blue,
+body.gui-high .ludo-rwedge.blue {
+  fill: var(--ludo-blue, #0b3d91);
+}
+
+body.gui-high .ludo-rcell.home.purple,
+body.gui-high .ludo-rcell.start.purple,
+body.gui-high .ludo-ryard.purple,
+body.gui-high .ludo-rwedge.purple {
+  fill: var(--ludo-purple, #5b2c6f);
+}
+
+body.gui-high .ludo-rcell.home.orange,
+body.gui-high .ludo-rcell.start.orange,
+body.gui-high .ludo-ryard.orange,
+body.gui-high .ludo-rwedge.orange {
+  fill: var(--ludo-orange, #a04000);
+}
+
+body.gui-high .ludo-ryard {
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 5;
+}
+
+body.gui-high .ludo-rpad {
+  fill: var(--ludo-nest, #efe4cf);
+  stroke: var(--ludo-track-line, #2a2118);
+  stroke-width: 2.5;
+}
+
+body.gui-high .ludo-rhub-outline {
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 5;
+}
+
+body.gui-high .ludo-rhub-ring {
+  fill: rgba(239, 228, 207, 0.28);
+  stroke: var(--ludo-wood-outer, #1a120c);
+  stroke-width: 2.5;
+}
+
+body.gui-high .ludo-rhub-core {
+  fill: var(--ludo-wood-inner, #3b2a1c);
+  stroke: var(--ludo-yellow-bright, #e0a800);
+  stroke-width: 3.5;
+}
+
+body.gui-high .ludo-rhub-emblem {
+  fill: var(--ludo-nest, #efe4cf);
+  font-size: 40px;
+}
+
+body.gui-high .ludo-rglyph.star {
+  fill: var(--ludo-track-line, #2a2118);
+}
+
+body.gui-high .ludo-rglyph.arrow {
+  fill: var(--ludo-nest, #efe4cf);
+}
+
 </style>
   <style>
 .game-blurb {
@@ -2695,7 +2939,7 @@ body.gui-high .ttt-cell.legal:hover {
     </div>
   </section>
 
-  <script id="ludo-board" type="application/json">{"4":{"seats":4,"rows":15,"cols":15,"cells":[{"row":0,"col":0,"kind":"yard","color":"red","nest":false},{"row":0,"col":1,"kind":"yard","color":"red","nest":false},{"row":0,"col":2,"kind":"yard","color":"red","nest":false},{"row":0,"col":3,"kind":"yard","color":"red","nest":false},{"row":0,"col":4,"kind":"yard","color":"red","nest":false},{"row":0,"col":5,"kind":"yard","color":"red","nest":false},{"row":1,"col":0,"kind":"yard","color":"red","nest":false},{"row":1,"col":1,"kind":"yard","color":"red","nest":true},{"row":1,"col":2,"kind":"yard","color":"red","nest":true},{"row":1,"col":3,"kind":"yard","color":"red","nest":true},{"row":1,"col":4,"kind":"yard","color":"red","nest":true},{"row":1,"col":5,"kind":"yard","color":"red","nest":false},{"row":2,"col":0,"kind":"yard","color":"red","nest":false},{"row":2,"col":1,"kind":"yard","color":"red","nest":true},{"row":2,"col":2,"kind":"yard","color":"red","nest":true},{"row":2,"col":3,"kind":"yard","color":"red","nest":true},{"row":2,"col":4,"kind":"yard","color":"red","nest":true},{"row":2,"col":5,"kind":"yard","color":"red","nest":false},{"row":3,"col":0,"kind":"yard","color":"red","nest":false},{"row":3,"col":1,"kind":"yard","color":"red","nest":true},{"row":3,"col":2,"kind":"yard","color":"red","nest":true},{"row":3,"col":3,"kind":"yard","color":"red","nest":true},{"row":3,"col":4,"kind":"yard","color":"red","nest":true},{"row":3,"col":5,"kind":"yard","color":"red","nest":false},{"row":4,"col":0,"kind":"yard","color":"red","nest":false},{"row":4,"col":1,"kind":"yard","color":"red","nest":true},{"row":4,"col":2,"kind":"yard","color":"red","nest":true},{"row":4,"col":3,"kind":"yard","color":"red","nest":true},{"row":4,"col":4,"kind":"yard","color":"red","nest":true},{"row":4,"col":5,"kind":"yard","color":"red","nest":false},{"row":5,"col":0,"kind":"yard","color":"red","nest":false},{"row":5,"col":1,"kind":"yard","color":"red","nest":false},{"row":5,"col":2,"kind":"yard","color":"red","nest":false},{"row":5,"col":3,"kind":"yard","color":"red","nest":false},{"row":5,"col":4,"kind":"yard","color":"red","nest":false},{"row":5,"col":5,"kind":"yard","color":"red","nest":false},{"row":0,"col":9,"kind":"yard","color":"green","nest":false},{"row":0,"col":10,"kind":"yard","color":"green","nest":false},{"row":0,"col":11,"kind":"yard","color":"green","nest":false},{"row":0,"col":12,"kind":"yard","color":"green","nest":false},{"row":0,"col":13,"kind":"yard","color":"green","nest":false},{"row":0,"col":14,"kind":"yard","color":"green","nest":false},{"row":1,"col":9,"kind":"yard","color":"green","nest":false},{"row":1,"col":10,"kind":"yard","color":"green","nest":true},{"row":1,"col":11,"kind":"yard","color":"green","nest":true},{"row":1,"col":12,"kind":"yard","color":"green","nest":true},{"row":1,"col":13,"kind":"yard","color":"green","nest":true},{"row":1,"col":14,"kind":"yard","color":"green","nest":false},{"row":2,"col":9,"kind":"yard","color":"green","nest":false},{"row":2,"col":10,"kind":"yard","color":"green","nest":true},{"row":2,"col":11,"kind":"yard","color":"green","nest":true},{"row":2,"col":12,"kind":"yard","color":"green","nest":true},{"row":2,"col":13,"kind":"yard","color":"green","nest":true},{"row":2,"col":14,"kind":"yard","color":"green","nest":false},{"row":3,"col":9,"kind":"yard","color":"green","nest":false},{"row":3,"col":10,"kind":"yard","color":"green","nest":true},{"row":3,"col":11,"kind":"yard","color":"green","nest":true},{"row":3,"col":12,"kind":"yard","color":"green","nest":true},{"row":3,"col":13,"kind":"yard","color":"green","nest":true},{"row":3,"col":14,"kind":"yard","color":"green","nest":false},{"row":4,"col":9,"kind":"yard","color":"green","nest":false},{"row":4,"col":10,"kind":"yard","color":"green","nest":true},{"row":4,"col":11,"kind":"yard","color":"green","nest":true},{"row":4,"col":12,"kind":"yard","color":"green","nest":true},{"row":4,"col":13,"kind":"yard","color":"green","nest":true},{"row":4,"col":14,"kind":"yard","color":"green","nest":false},{"row":5,"col":9,"kind":"yard","color":"green","nest":false},{"row":5,"col":10,"kind":"yard","color":"green","nest":false},{"row":5,"col":11,"kind":"yard","color":"green","nest":false},{"row":5,"col":12,"kind":"yard","color":"green","nest":false},{"row":5,"col":13,"kind":"yard","color":"green","nest":false},{"row":5,"col":14,"kind":"yard","color":"green","nest":false},{"row":9,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":10,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":11,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":12,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":13,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":10,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":10,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":11,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":11,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":12,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":12,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":13,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":13,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":10,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":11,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":12,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":13,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":0,"kind":"yard","color":"blue","nest":false},{"row":9,"col":1,"kind":"yard","color":"blue","nest":false},{"row":9,"col":2,"kind":"yard","color":"blue","nest":false},{"row":9,"col":3,"kind":"yard","color":"blue","nest":false},{"row":9,"col":4,"kind":"yard","color":"blue","nest":false},{"row":9,"col":5,"kind":"yard","color":"blue","nest":false},{"row":10,"col":0,"kind":"yard","color":"blue","nest":false},{"row":10,"col":1,"kind":"yard","color":"blue","nest":true},{"row":10,"col":2,"kind":"yard","color":"blue","nest":true},{"row":10,"col":3,"kind":"yard","color":"blue","nest":true},{"row":10,"col":4,"kind":"yard","color":"blue","nest":true},{"row":10,"col":5,"kind":"yard","color":"blue","nest":false},{"row":11,"col":0,"kind":"yard","color":"blue","nest":false},{"row":11,"col":1,"kind":"yard","color":"blue","nest":true},{"row":11,"col":2,"kind":"yard","color":"blue","nest":true},{"row":11,"col":3,"kind":"yard","color":"blue","nest":true},{"row":11,"col":4,"kind":"yard","color":"blue","nest":true},{"row":11,"col":5,"kind":"yard","color":"blue","nest":false},{"row":12,"col":0,"kind":"yard","color":"blue","nest":false},{"row":12,"col":1,"kind":"yard","color":"blue","nest":true},{"row":12,"col":2,"kind":"yard","color":"blue","nest":true},{"row":12,"col":3,"kind":"yard","color":"blue","nest":true},{"row":12,"col":4,"kind":"yard","color":"blue","nest":true},{"row":12,"col":5,"kind":"yard","color":"blue","nest":false},{"row":13,"col":0,"kind":"yard","color":"blue","nest":false},{"row":13,"col":1,"kind":"yard","color":"blue","nest":true},{"row":13,"col":2,"kind":"yard","color":"blue","nest":true},{"row":13,"col":3,"kind":"yard","color":"blue","nest":true},{"row":13,"col":4,"kind":"yard","color":"blue","nest":true},{"row":13,"col":5,"kind":"yard","color":"blue","nest":false},{"row":14,"col":0,"kind":"yard","color":"blue","nest":false},{"row":14,"col":1,"kind":"yard","color":"blue","nest":false},{"row":14,"col":2,"kind":"yard","color":"blue","nest":false},{"row":14,"col":3,"kind":"yard","color":"blue","nest":false},{"row":14,"col":4,"kind":"yard","color":"blue","nest":false},{"row":14,"col":5,"kind":"yard","color":"blue","nest":false},{"row":6,"col":6,"kind":"center","done":false},{"row":6,"col":7,"kind":"center","done":false},{"row":6,"col":8,"kind":"center","done":false},{"row":7,"col":6,"kind":"center","done":false},{"row":7,"col":7,"kind":"center","done":true},{"row":7,"col":8,"kind":"center","done":false},{"row":8,"col":6,"kind":"center","done":false},{"row":8,"col":7,"kind":"center","done":false},{"row":8,"col":8,"kind":"center","done":false},{"row":7,"col":1,"kind":"home","color":"red","homeStep":0},{"row":7,"col":2,"kind":"home","color":"red","homeStep":1},{"row":7,"col":3,"kind":"home","color":"red","homeStep":2},{"row":7,"col":4,"kind":"home","color":"red","homeStep":3},{"row":7,"col":5,"kind":"home","color":"red","homeStep":4},{"row":1,"col":7,"kind":"home","color":"green","homeStep":0},{"row":2,"col":7,"kind":"home","color":"green","homeStep":1},{"row":3,"col":7,"kind":"home","color":"green","homeStep":2},{"row":4,"col":7,"kind":"home","color":"green","homeStep":3},{"row":5,"col":7,"kind":"home","color":"green","homeStep":4},{"row":7,"col":13,"kind":"home","color":"yellow","homeStep":0},{"row":7,"col":12,"kind":"home","color":"yellow","homeStep":1},{"row":7,"col":11,"kind":"home","color":"yellow","homeStep":2},{"row":7,"col":10,"kind":"home","color":"yellow","homeStep":3},{"row":7,"col":9,"kind":"home","color":"yellow","homeStep":4},{"row":13,"col":7,"kind":"home","color":"blue","homeStep":0},{"row":12,"col":7,"kind":"home","color":"blue","homeStep":1},{"row":11,"col":7,"kind":"home","color":"blue","homeStep":2},{"row":10,"col":7,"kind":"home","color":"blue","homeStep":3},{"row":9,"col":7,"kind":"home","color":"blue","homeStep":4},{"row":6,"col":1,"kind":"track","trackIndex":0,"color":"red","start":true,"star":false},{"row":6,"col":2,"kind":"track","trackIndex":1,"start":false,"star":false},{"row":6,"col":3,"kind":"track","trackIndex":2,"start":false,"star":false},{"row":6,"col":4,"kind":"track","trackIndex":3,"start":false,"star":false},{"row":6,"col":5,"kind":"track","trackIndex":4,"start":false,"star":false},{"row":5,"col":6,"kind":"track","trackIndex":5,"start":false,"star":false},{"row":4,"col":6,"kind":"track","trackIndex":6,"start":false,"star":false},{"row":3,"col":6,"kind":"track","trackIndex":7,"start":false,"star":false},{"row":2,"col":6,"kind":"track","trackIndex":8,"start":false,"star":true},{"row":1,"col":6,"kind":"track","trackIndex":9,"start":false,"star":false},{"row":0,"col":6,"kind":"track","trackIndex":10,"start":false,"star":false},{"row":0,"col":7,"kind":"track","trackIndex":11,"start":false,"star":false},{"row":0,"col":8,"kind":"track","trackIndex":12,"start":false,"star":false},{"row":1,"col":8,"kind":"track","trackIndex":13,"color":"green","start":true,"star":false},{"row":2,"col":8,"kind":"track","trackIndex":14,"start":false,"star":false},{"row":3,"col":8,"kind":"track","trackIndex":15,"start":false,"star":false},{"row":4,"col":8,"kind":"track","trackIndex":16,"start":false,"star":false},{"row":5,"col":8,"kind":"track","trackIndex":17,"start":false,"star":false},{"row":6,"col":9,"kind":"track","trackIndex":18,"start":false,"star":false},{"row":6,"col":10,"kind":"track","trackIndex":19,"start":false,"star":false},{"row":6,"col":11,"kind":"track","trackIndex":20,"start":false,"star":false},{"row":6,"col":12,"kind":"track","trackIndex":21,"start":false,"star":true},{"row":6,"col":13,"kind":"track","trackIndex":22,"start":false,"star":false},{"row":6,"col":14,"kind":"track","trackIndex":23,"start":false,"star":false},{"row":7,"col":14,"kind":"track","trackIndex":24,"start":false,"star":false},{"row":8,"col":14,"kind":"track","trackIndex":25,"start":false,"star":false},{"row":8,"col":13,"kind":"track","trackIndex":26,"color":"yellow","start":true,"star":false},{"row":8,"col":12,"kind":"track","trackIndex":27,"start":false,"star":false},{"row":8,"col":11,"kind":"track","trackIndex":28,"start":false,"star":false},{"row":8,"col":10,"kind":"track","trackIndex":29,"start":false,"star":false},{"row":8,"col":9,"kind":"track","trackIndex":30,"start":false,"star":false},{"row":9,"col":8,"kind":"track","trackIndex":31,"start":false,"star":false},{"row":10,"col":8,"kind":"track","trackIndex":32,"start":false,"star":false},{"row":11,"col":8,"kind":"track","trackIndex":33,"start":false,"star":false},{"row":12,"col":8,"kind":"track","trackIndex":34,"start":false,"star":true},{"row":13,"col":8,"kind":"track","trackIndex":35,"start":false,"star":false},{"row":14,"col":8,"kind":"track","trackIndex":36,"start":false,"star":false},{"row":14,"col":7,"kind":"track","trackIndex":37,"start":false,"star":false},{"row":14,"col":6,"kind":"track","trackIndex":38,"start":false,"star":false},{"row":13,"col":6,"kind":"track","trackIndex":39,"color":"blue","start":true,"star":false},{"row":12,"col":6,"kind":"track","trackIndex":40,"start":false,"star":false},{"row":11,"col":6,"kind":"track","trackIndex":41,"start":false,"star":false},{"row":10,"col":6,"kind":"track","trackIndex":42,"start":false,"star":false},{"row":9,"col":6,"kind":"track","trackIndex":43,"start":false,"star":false},{"row":8,"col":5,"kind":"track","trackIndex":44,"start":false,"star":false},{"row":8,"col":4,"kind":"track","trackIndex":45,"start":false,"star":false},{"row":8,"col":3,"kind":"track","trackIndex":46,"start":false,"star":false},{"row":8,"col":2,"kind":"track","trackIndex":47,"start":false,"star":true},{"row":8,"col":1,"kind":"track","trackIndex":48,"start":false,"star":false},{"row":8,"col":0,"kind":"track","trackIndex":49,"start":false,"star":false},{"row":7,"col":0,"kind":"track","trackIndex":50,"start":false,"star":false},{"row":6,"col":0,"kind":"track","trackIndex":51,"start":false,"star":false}],"yards":[{"color":"red","row":1,"col":1,"rows":4,"cols":4},{"color":"green","row":1,"col":10,"rows":4,"cols":4},{"color":"yellow","row":10,"col":10,"rows":4,"cols":4},{"color":"blue","row":10,"col":1,"rows":4,"cols":4}],"hub":{"row":6,"col":6,"rows":3,"cols":3},"startIndex":{"red":0,"green":13,"yellow":26,"blue":39,"purple":52,"orange":65},"trackLength":52,"lastTrack":50,"doneProgress":56},"6":{"seats":6,"rows":27,"cols":30,"cells":[{"row":6,"col":8,"kind":"home","color":"red","homeStep":0},{"row":7,"col":8,"kind":"home","color":"red","homeStep":1},{"row":7,"col":9,"kind":"home","color":"red","homeStep":2},{"row":8,"col":9,"kind":"home","color":"red","homeStep":3},{"row":8,"col":10,"kind":"home","color":"red","homeStep":4},{"row":5,"col":19,"kind":"home","color":"green","homeStep":0},{"row":6,"col":19,"kind":"home","color":"green","homeStep":1},{"row":7,"col":19,"kind":"home","color":"green","homeStep":2},{"row":8,"col":19,"kind":"home","color":"green","homeStep":3},{"row":9,"col":19,"kind":"home","color":"green","homeStep":4},{"row":12,"col":23,"kind":"home","color":"yellow","homeStep":0},{"row":12,"col":22,"kind":"home","color":"yellow","homeStep":1},{"row":12,"col":21,"kind":"home","color":"yellow","homeStep":2},{"row":12,"col":20,"kind":"home","color":"yellow","homeStep":3},{"row":12,"col":19,"kind":"home","color":"yellow","homeStep":4},{"row":20,"col":21,"kind":"home","color":"blue","homeStep":0},{"row":19,"col":21,"kind":"home","color":"blue","homeStep":1},{"row":19,"col":20,"kind":"home","color":"blue","homeStep":2},{"row":18,"col":20,"kind":"home","color":"blue","homeStep":3},{"row":18,"col":19,"kind":"home","color":"blue","homeStep":4},{"row":21,"col":10,"kind":"home","color":"purple","homeStep":0},{"row":20,"col":10,"kind":"home","color":"purple","homeStep":1},{"row":19,"col":10,"kind":"home","color":"purple","homeStep":2},{"row":18,"col":10,"kind":"home","color":"purple","homeStep":3},{"row":17,"col":10,"kind":"home","color":"purple","homeStep":4},{"row":14,"col":6,"kind":"home","color":"orange","homeStep":0},{"row":14,"col":7,"kind":"home","color":"orange","homeStep":1},{"row":14,"col":8,"kind":"home","color":"orange","homeStep":2},{"row":14,"col":9,"kind":"home","color":"orange","homeStep":3},{"row":14,"col":10,"kind":"home","color":"orange","homeStep":4},{"row":4,"col":8,"kind":"track","trackIndex":0,"color":"red","start":true,"star":false},{"row":4,"col":9,"kind":"track","trackIndex":1,"start":false,"star":false},{"row":4,"col":10,"kind":"track","trackIndex":2,"start":false,"star":false},{"row":4,"col":11,"kind":"track","trackIndex":3,"start":false,"star":false},{"row":4,"col":12,"kind":"track","trackIndex":4,"start":false,"star":false},{"row":4,"col":13,"kind":"track","trackIndex":5,"start":false,"star":false},{"row":4,"col":14,"kind":"track","trackIndex":6,"start":false,"star":false},{"row":4,"col":15,"kind":"track","trackIndex":7,"start":false,"star":false},{"row":4,"col":16,"kind":"track","trackIndex":8,"start":false,"star":true},{"row":4,"col":17,"kind":"track","trackIndex":9,"start":false,"star":false},{"row":4,"col":18,"kind":"track","trackIndex":10,"start":false,"star":false},{"row":4,"col":19,"kind":"track","trackIndex":11,"start":false,"star":false},{"row":4,"col":20,"kind":"track","trackIndex":12,"start":false,"star":false},{"row":4,"col":21,"kind":"track","trackIndex":13,"color":"green","start":true,"star":false},{"row":5,"col":21,"kind":"track","trackIndex":14,"start":false,"star":false},{"row":5,"col":22,"kind":"track","trackIndex":15,"start":false,"star":false},{"row":6,"col":22,"kind":"track","trackIndex":16,"start":false,"star":false},{"row":7,"col":22,"kind":"track","trackIndex":17,"start":false,"star":false},{"row":7,"col":23,"kind":"track","trackIndex":18,"start":false,"star":false},{"row":8,"col":23,"kind":"track","trackIndex":19,"start":false,"star":false},{"row":9,"col":23,"kind":"track","trackIndex":20,"start":false,"star":false},{"row":10,"col":23,"kind":"track","trackIndex":21,"start":false,"star":true},{"row":10,"col":24,"kind":"track","trackIndex":22,"start":false,"star":false},{"row":11,"col":24,"kind":"track","trackIndex":23,"start":false,"star":false},{"row":12,"col":24,"kind":"track","trackIndex":24,"start":false,"star":false},{"row":12,"col":25,"kind":"track","trackIndex":25,"start":false,"star":false},{"row":13,"col":25,"kind":"track","trackIndex":26,"color":"yellow","start":true,"star":false},{"row":14,"col":25,"kind":"track","trackIndex":27,"start":false,"star":false},{"row":14,"col":24,"kind":"track","trackIndex":28,"start":false,"star":false},{"row":15,"col":24,"kind":"track","trackIndex":29,"start":false,"star":false},{"row":16,"col":24,"kind":"track","trackIndex":30,"start":false,"star":false},{"row":16,"col":23,"kind":"track","trackIndex":31,"start":false,"star":false},{"row":17,"col":23,"kind":"track","trackIndex":32,"start":false,"star":false},{"row":18,"col":23,"kind":"track","trackIndex":33,"start":false,"star":false},{"row":19,"col":23,"kind":"track","trackIndex":34,"start":false,"star":true},{"row":19,"col":22,"kind":"track","trackIndex":35,"start":false,"star":false},{"row":20,"col":22,"kind":"track","trackIndex":36,"start":false,"star":false},{"row":21,"col":22,"kind":"track","trackIndex":37,"start":false,"star":false},{"row":21,"col":21,"kind":"track","trackIndex":38,"start":false,"star":false},{"row":22,"col":21,"kind":"track","trackIndex":39,"color":"blue","start":true,"star":false},{"row":22,"col":20,"kind":"track","trackIndex":40,"start":false,"star":false},{"row":22,"col":19,"kind":"track","trackIndex":41,"start":false,"star":false},{"row":22,"col":18,"kind":"track","trackIndex":42,"start":false,"star":false},{"row":22,"col":17,"kind":"track","trackIndex":43,"start":false,"star":false},{"row":22,"col":16,"kind":"track","trackIndex":44,"start":false,"star":false},{"row":22,"col":15,"kind":"track","trackIndex":45,"start":false,"star":false},{"row":22,"col":14,"kind":"track","trackIndex":46,"start":false,"star":false},{"row":22,"col":13,"kind":"track","trackIndex":47,"start":false,"star":true},{"row":22,"col":12,"kind":"track","trackIndex":48,"start":false,"star":false},{"row":22,"col":11,"kind":"track","trackIndex":49,"start":false,"star":false},{"row":22,"col":10,"kind":"track","trackIndex":50,"start":false,"star":false},{"row":22,"col":9,"kind":"track","trackIndex":51,"start":false,"star":false},{"row":22,"col":8,"kind":"track","trackIndex":52,"color":"purple","start":true,"star":false},{"row":21,"col":8,"kind":"track","trackIndex":53,"start":false,"star":false},{"row":21,"col":7,"kind":"track","trackIndex":54,"start":false,"star":false},{"row":20,"col":7,"kind":"track","trackIndex":55,"start":false,"star":false},{"row":19,"col":7,"kind":"track","trackIndex":56,"start":false,"star":false},{"row":19,"col":6,"kind":"track","trackIndex":57,"start":false,"star":false},{"row":18,"col":6,"kind":"track","trackIndex":58,"start":false,"star":false},{"row":17,"col":6,"kind":"track","trackIndex":59,"start":false,"star":false},{"row":16,"col":6,"kind":"track","trackIndex":60,"start":false,"star":true},{"row":16,"col":5,"kind":"track","trackIndex":61,"start":false,"star":false},{"row":15,"col":5,"kind":"track","trackIndex":62,"start":false,"star":false},{"row":14,"col":5,"kind":"track","trackIndex":63,"start":false,"star":false},{"row":14,"col":4,"kind":"track","trackIndex":64,"start":false,"star":false},{"row":13,"col":4,"kind":"track","trackIndex":65,"color":"orange","start":true,"star":false},{"row":12,"col":4,"kind":"track","trackIndex":66,"start":false,"star":false},{"row":12,"col":5,"kind":"track","trackIndex":67,"start":false,"star":false},{"row":11,"col":5,"kind":"track","trackIndex":68,"start":false,"star":false},{"row":10,"col":5,"kind":"track","trackIndex":69,"start":false,"star":false},{"row":10,"col":6,"kind":"track","trackIndex":70,"start":false,"star":false},{"row":9,"col":6,"kind":"track","trackIndex":71,"start":false,"star":false},{"row":8,"col":6,"kind":"track","trackIndex":72,"start":false,"star":false},{"row":7,"col":6,"kind":"track","trackIndex":73,"start":false,"star":true},{"row":7,"col":7,"kind":"track","trackIndex":74,"start":false,"star":false},{"row":6,"col":7,"kind":"track","trackIndex":75,"start":false,"star":false},{"row":5,"col":7,"kind":"track","trackIndex":76,"start":false,"star":false},{"row":5,"col":8,"kind":"track","trackIndex":77,"start":false,"star":false},{"row":13,"col":14,"kind":"center","done":true},{"row":0,"col":5,"kind":"yard","color":"red","nest":true},{"row":0,"col":6,"kind":"yard","color":"red","nest":true},{"row":0,"col":7,"kind":"yard","color":"red","nest":true},{"row":0,"col":8,"kind":"yard","color":"red","nest":true},{"row":1,"col":5,"kind":"yard","color":"red","nest":true},{"row":1,"col":6,"kind":"yard","color":"red","nest":true},{"row":1,"col":7,"kind":"yard","color":"red","nest":true},{"row":1,"col":8,"kind":"yard","color":"red","nest":true},{"row":2,"col":5,"kind":"yard","color":"red","nest":true},{"row":2,"col":6,"kind":"yard","color":"red","nest":true},{"row":2,"col":7,"kind":"yard","color":"red","nest":true},{"row":2,"col":8,"kind":"yard","color":"red","nest":true},{"row":3,"col":5,"kind":"yard","color":"red","nest":true},{"row":3,"col":6,"kind":"yard","color":"red","nest":true},{"row":3,"col":7,"kind":"yard","color":"red","nest":true},{"row":3,"col":8,"kind":"yard","color":"red","nest":true},{"row":0,"col":21,"kind":"yard","color":"green","nest":true},{"row":0,"col":22,"kind":"yard","color":"green","nest":true},{"row":0,"col":23,"kind":"yard","color":"green","nest":true},{"row":0,"col":24,"kind":"yard","color":"green","nest":true},{"row":1,"col":21,"kind":"yard","color":"green","nest":true},{"row":1,"col":22,"kind":"yard","color":"green","nest":true},{"row":1,"col":23,"kind":"yard","color":"green","nest":true},{"row":1,"col":24,"kind":"yard","color":"green","nest":true},{"row":2,"col":21,"kind":"yard","color":"green","nest":true},{"row":2,"col":22,"kind":"yard","color":"green","nest":true},{"row":2,"col":23,"kind":"yard","color":"green","nest":true},{"row":2,"col":24,"kind":"yard","color":"green","nest":true},{"row":3,"col":21,"kind":"yard","color":"green","nest":true},{"row":3,"col":22,"kind":"yard","color":"green","nest":true},{"row":3,"col":23,"kind":"yard","color":"green","nest":true},{"row":3,"col":24,"kind":"yard","color":"green","nest":true},{"row":11,"col":26,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":27,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":28,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":29,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":26,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":27,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":28,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":29,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":26,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":27,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":28,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":29,"kind":"yard","color":"yellow","nest":true},{"row":14,"col":26,"kind":"yard","color":"yellow","nest":true},{"row":14,"col":27,"kind":"yard","color":"yellow","nest":true},{"row":14,"col":28,"kind":"yard","color":"yellow","nest":true},{"row":14,"col":29,"kind":"yard","color":"yellow","nest":true},{"row":23,"col":21,"kind":"yard","color":"blue","nest":true},{"row":23,"col":22,"kind":"yard","color":"blue","nest":true},{"row":23,"col":23,"kind":"yard","color":"blue","nest":true},{"row":23,"col":24,"kind":"yard","color":"blue","nest":true},{"row":24,"col":21,"kind":"yard","color":"blue","nest":true},{"row":24,"col":22,"kind":"yard","color":"blue","nest":true},{"row":24,"col":23,"kind":"yard","color":"blue","nest":true},{"row":24,"col":24,"kind":"yard","color":"blue","nest":true},{"row":25,"col":21,"kind":"yard","color":"blue","nest":true},{"row":25,"col":22,"kind":"yard","color":"blue","nest":true},{"row":25,"col":23,"kind":"yard","color":"blue","nest":true},{"row":25,"col":24,"kind":"yard","color":"blue","nest":true},{"row":26,"col":21,"kind":"yard","color":"blue","nest":true},{"row":26,"col":22,"kind":"yard","color":"blue","nest":true},{"row":26,"col":23,"kind":"yard","color":"blue","nest":true},{"row":26,"col":24,"kind":"yard","color":"blue","nest":true},{"row":23,"col":5,"kind":"yard","color":"purple","nest":true},{"row":23,"col":6,"kind":"yard","color":"purple","nest":true},{"row":23,"col":7,"kind":"yard","color":"purple","nest":true},{"row":23,"col":8,"kind":"yard","color":"purple","nest":true},{"row":24,"col":5,"kind":"yard","color":"purple","nest":true},{"row":24,"col":6,"kind":"yard","color":"purple","nest":true},{"row":24,"col":7,"kind":"yard","color":"purple","nest":true},{"row":24,"col":8,"kind":"yard","color":"purple","nest":true},{"row":25,"col":5,"kind":"yard","color":"purple","nest":true},{"row":25,"col":6,"kind":"yard","color":"purple","nest":true},{"row":25,"col":7,"kind":"yard","color":"purple","nest":true},{"row":25,"col":8,"kind":"yard","color":"purple","nest":true},{"row":26,"col":5,"kind":"yard","color":"purple","nest":true},{"row":26,"col":6,"kind":"yard","color":"purple","nest":true},{"row":26,"col":7,"kind":"yard","color":"purple","nest":true},{"row":26,"col":8,"kind":"yard","color":"purple","nest":true},{"row":11,"col":0,"kind":"yard","color":"orange","nest":true},{"row":11,"col":1,"kind":"yard","color":"orange","nest":true},{"row":11,"col":2,"kind":"yard","color":"orange","nest":true},{"row":11,"col":3,"kind":"yard","color":"orange","nest":true},{"row":12,"col":0,"kind":"yard","color":"orange","nest":true},{"row":12,"col":1,"kind":"yard","color":"orange","nest":true},{"row":12,"col":2,"kind":"yard","color":"orange","nest":true},{"row":12,"col":3,"kind":"yard","color":"orange","nest":true},{"row":13,"col":0,"kind":"yard","color":"orange","nest":true},{"row":13,"col":1,"kind":"yard","color":"orange","nest":true},{"row":13,"col":2,"kind":"yard","color":"orange","nest":true},{"row":13,"col":3,"kind":"yard","color":"orange","nest":true},{"row":14,"col":0,"kind":"yard","color":"orange","nest":true},{"row":14,"col":1,"kind":"yard","color":"orange","nest":true},{"row":14,"col":2,"kind":"yard","color":"orange","nest":true},{"row":14,"col":3,"kind":"yard","color":"orange","nest":true}],"yards":[{"color":"red","row":0,"col":5,"rows":4,"cols":4},{"color":"green","row":0,"col":21,"rows":4,"cols":4},{"color":"yellow","row":11,"col":26,"rows":4,"cols":4},{"color":"blue","row":23,"col":21,"rows":4,"cols":4},{"color":"purple","row":23,"col":5,"rows":4,"cols":4},{"color":"orange","row":11,"col":0,"rows":4,"cols":4}],"hub":null,"startIndex":{"red":0,"green":13,"yellow":26,"blue":39,"purple":52,"orange":65},"trackLength":78,"lastTrack":76,"doneProgress":82}}</script>
+  <script id="ludo-board" type="application/json">{"4":{"seats":4,"rows":15,"cols":15,"cells":[{"row":0,"col":0,"kind":"yard","color":"red","nest":false},{"row":0,"col":1,"kind":"yard","color":"red","nest":false},{"row":0,"col":2,"kind":"yard","color":"red","nest":false},{"row":0,"col":3,"kind":"yard","color":"red","nest":false},{"row":0,"col":4,"kind":"yard","color":"red","nest":false},{"row":0,"col":5,"kind":"yard","color":"red","nest":false},{"row":1,"col":0,"kind":"yard","color":"red","nest":false},{"row":1,"col":1,"kind":"yard","color":"red","nest":true},{"row":1,"col":2,"kind":"yard","color":"red","nest":true},{"row":1,"col":3,"kind":"yard","color":"red","nest":true},{"row":1,"col":4,"kind":"yard","color":"red","nest":true},{"row":1,"col":5,"kind":"yard","color":"red","nest":false},{"row":2,"col":0,"kind":"yard","color":"red","nest":false},{"row":2,"col":1,"kind":"yard","color":"red","nest":true},{"row":2,"col":2,"kind":"yard","color":"red","nest":true},{"row":2,"col":3,"kind":"yard","color":"red","nest":true},{"row":2,"col":4,"kind":"yard","color":"red","nest":true},{"row":2,"col":5,"kind":"yard","color":"red","nest":false},{"row":3,"col":0,"kind":"yard","color":"red","nest":false},{"row":3,"col":1,"kind":"yard","color":"red","nest":true},{"row":3,"col":2,"kind":"yard","color":"red","nest":true},{"row":3,"col":3,"kind":"yard","color":"red","nest":true},{"row":3,"col":4,"kind":"yard","color":"red","nest":true},{"row":3,"col":5,"kind":"yard","color":"red","nest":false},{"row":4,"col":0,"kind":"yard","color":"red","nest":false},{"row":4,"col":1,"kind":"yard","color":"red","nest":true},{"row":4,"col":2,"kind":"yard","color":"red","nest":true},{"row":4,"col":3,"kind":"yard","color":"red","nest":true},{"row":4,"col":4,"kind":"yard","color":"red","nest":true},{"row":4,"col":5,"kind":"yard","color":"red","nest":false},{"row":5,"col":0,"kind":"yard","color":"red","nest":false},{"row":5,"col":1,"kind":"yard","color":"red","nest":false},{"row":5,"col":2,"kind":"yard","color":"red","nest":false},{"row":5,"col":3,"kind":"yard","color":"red","nest":false},{"row":5,"col":4,"kind":"yard","color":"red","nest":false},{"row":5,"col":5,"kind":"yard","color":"red","nest":false},{"row":0,"col":9,"kind":"yard","color":"green","nest":false},{"row":0,"col":10,"kind":"yard","color":"green","nest":false},{"row":0,"col":11,"kind":"yard","color":"green","nest":false},{"row":0,"col":12,"kind":"yard","color":"green","nest":false},{"row":0,"col":13,"kind":"yard","color":"green","nest":false},{"row":0,"col":14,"kind":"yard","color":"green","nest":false},{"row":1,"col":9,"kind":"yard","color":"green","nest":false},{"row":1,"col":10,"kind":"yard","color":"green","nest":true},{"row":1,"col":11,"kind":"yard","color":"green","nest":true},{"row":1,"col":12,"kind":"yard","color":"green","nest":true},{"row":1,"col":13,"kind":"yard","color":"green","nest":true},{"row":1,"col":14,"kind":"yard","color":"green","nest":false},{"row":2,"col":9,"kind":"yard","color":"green","nest":false},{"row":2,"col":10,"kind":"yard","color":"green","nest":true},{"row":2,"col":11,"kind":"yard","color":"green","nest":true},{"row":2,"col":12,"kind":"yard","color":"green","nest":true},{"row":2,"col":13,"kind":"yard","color":"green","nest":true},{"row":2,"col":14,"kind":"yard","color":"green","nest":false},{"row":3,"col":9,"kind":"yard","color":"green","nest":false},{"row":3,"col":10,"kind":"yard","color":"green","nest":true},{"row":3,"col":11,"kind":"yard","color":"green","nest":true},{"row":3,"col":12,"kind":"yard","color":"green","nest":true},{"row":3,"col":13,"kind":"yard","color":"green","nest":true},{"row":3,"col":14,"kind":"yard","color":"green","nest":false},{"row":4,"col":9,"kind":"yard","color":"green","nest":false},{"row":4,"col":10,"kind":"yard","color":"green","nest":true},{"row":4,"col":11,"kind":"yard","color":"green","nest":true},{"row":4,"col":12,"kind":"yard","color":"green","nest":true},{"row":4,"col":13,"kind":"yard","color":"green","nest":true},{"row":4,"col":14,"kind":"yard","color":"green","nest":false},{"row":5,"col":9,"kind":"yard","color":"green","nest":false},{"row":5,"col":10,"kind":"yard","color":"green","nest":false},{"row":5,"col":11,"kind":"yard","color":"green","nest":false},{"row":5,"col":12,"kind":"yard","color":"green","nest":false},{"row":5,"col":13,"kind":"yard","color":"green","nest":false},{"row":5,"col":14,"kind":"yard","color":"green","nest":false},{"row":9,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":10,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":11,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":12,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":13,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":10,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":10,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":10,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":11,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":11,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":11,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":12,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":12,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":12,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":13,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":13,"col":10,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":11,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":12,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":13,"kind":"yard","color":"yellow","nest":true},{"row":13,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":9,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":10,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":11,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":12,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":13,"kind":"yard","color":"yellow","nest":false},{"row":14,"col":14,"kind":"yard","color":"yellow","nest":false},{"row":9,"col":0,"kind":"yard","color":"blue","nest":false},{"row":9,"col":1,"kind":"yard","color":"blue","nest":false},{"row":9,"col":2,"kind":"yard","color":"blue","nest":false},{"row":9,"col":3,"kind":"yard","color":"blue","nest":false},{"row":9,"col":4,"kind":"yard","color":"blue","nest":false},{"row":9,"col":5,"kind":"yard","color":"blue","nest":false},{"row":10,"col":0,"kind":"yard","color":"blue","nest":false},{"row":10,"col":1,"kind":"yard","color":"blue","nest":true},{"row":10,"col":2,"kind":"yard","color":"blue","nest":true},{"row":10,"col":3,"kind":"yard","color":"blue","nest":true},{"row":10,"col":4,"kind":"yard","color":"blue","nest":true},{"row":10,"col":5,"kind":"yard","color":"blue","nest":false},{"row":11,"col":0,"kind":"yard","color":"blue","nest":false},{"row":11,"col":1,"kind":"yard","color":"blue","nest":true},{"row":11,"col":2,"kind":"yard","color":"blue","nest":true},{"row":11,"col":3,"kind":"yard","color":"blue","nest":true},{"row":11,"col":4,"kind":"yard","color":"blue","nest":true},{"row":11,"col":5,"kind":"yard","color":"blue","nest":false},{"row":12,"col":0,"kind":"yard","color":"blue","nest":false},{"row":12,"col":1,"kind":"yard","color":"blue","nest":true},{"row":12,"col":2,"kind":"yard","color":"blue","nest":true},{"row":12,"col":3,"kind":"yard","color":"blue","nest":true},{"row":12,"col":4,"kind":"yard","color":"blue","nest":true},{"row":12,"col":5,"kind":"yard","color":"blue","nest":false},{"row":13,"col":0,"kind":"yard","color":"blue","nest":false},{"row":13,"col":1,"kind":"yard","color":"blue","nest":true},{"row":13,"col":2,"kind":"yard","color":"blue","nest":true},{"row":13,"col":3,"kind":"yard","color":"blue","nest":true},{"row":13,"col":4,"kind":"yard","color":"blue","nest":true},{"row":13,"col":5,"kind":"yard","color":"blue","nest":false},{"row":14,"col":0,"kind":"yard","color":"blue","nest":false},{"row":14,"col":1,"kind":"yard","color":"blue","nest":false},{"row":14,"col":2,"kind":"yard","color":"blue","nest":false},{"row":14,"col":3,"kind":"yard","color":"blue","nest":false},{"row":14,"col":4,"kind":"yard","color":"blue","nest":false},{"row":14,"col":5,"kind":"yard","color":"blue","nest":false},{"row":6,"col":6,"kind":"center","done":false},{"row":6,"col":7,"kind":"center","done":false},{"row":6,"col":8,"kind":"center","done":false},{"row":7,"col":6,"kind":"center","done":false},{"row":7,"col":7,"kind":"center","done":true},{"row":7,"col":8,"kind":"center","done":false},{"row":8,"col":6,"kind":"center","done":false},{"row":8,"col":7,"kind":"center","done":false},{"row":8,"col":8,"kind":"center","done":false},{"row":7,"col":1,"kind":"home","color":"red","homeStep":0},{"row":7,"col":2,"kind":"home","color":"red","homeStep":1},{"row":7,"col":3,"kind":"home","color":"red","homeStep":2},{"row":7,"col":4,"kind":"home","color":"red","homeStep":3},{"row":7,"col":5,"kind":"home","color":"red","homeStep":4},{"row":1,"col":7,"kind":"home","color":"green","homeStep":0},{"row":2,"col":7,"kind":"home","color":"green","homeStep":1},{"row":3,"col":7,"kind":"home","color":"green","homeStep":2},{"row":4,"col":7,"kind":"home","color":"green","homeStep":3},{"row":5,"col":7,"kind":"home","color":"green","homeStep":4},{"row":7,"col":13,"kind":"home","color":"yellow","homeStep":0},{"row":7,"col":12,"kind":"home","color":"yellow","homeStep":1},{"row":7,"col":11,"kind":"home","color":"yellow","homeStep":2},{"row":7,"col":10,"kind":"home","color":"yellow","homeStep":3},{"row":7,"col":9,"kind":"home","color":"yellow","homeStep":4},{"row":13,"col":7,"kind":"home","color":"blue","homeStep":0},{"row":12,"col":7,"kind":"home","color":"blue","homeStep":1},{"row":11,"col":7,"kind":"home","color":"blue","homeStep":2},{"row":10,"col":7,"kind":"home","color":"blue","homeStep":3},{"row":9,"col":7,"kind":"home","color":"blue","homeStep":4},{"row":6,"col":1,"kind":"track","trackIndex":0,"color":"red","start":true,"star":false},{"row":6,"col":2,"kind":"track","trackIndex":1,"start":false,"star":false},{"row":6,"col":3,"kind":"track","trackIndex":2,"start":false,"star":false},{"row":6,"col":4,"kind":"track","trackIndex":3,"start":false,"star":false},{"row":6,"col":5,"kind":"track","trackIndex":4,"start":false,"star":false},{"row":5,"col":6,"kind":"track","trackIndex":5,"start":false,"star":false},{"row":4,"col":6,"kind":"track","trackIndex":6,"start":false,"star":false},{"row":3,"col":6,"kind":"track","trackIndex":7,"start":false,"star":false},{"row":2,"col":6,"kind":"track","trackIndex":8,"start":false,"star":true},{"row":1,"col":6,"kind":"track","trackIndex":9,"start":false,"star":false},{"row":0,"col":6,"kind":"track","trackIndex":10,"start":false,"star":false},{"row":0,"col":7,"kind":"track","trackIndex":11,"start":false,"star":false},{"row":0,"col":8,"kind":"track","trackIndex":12,"start":false,"star":false},{"row":1,"col":8,"kind":"track","trackIndex":13,"color":"green","start":true,"star":false},{"row":2,"col":8,"kind":"track","trackIndex":14,"start":false,"star":false},{"row":3,"col":8,"kind":"track","trackIndex":15,"start":false,"star":false},{"row":4,"col":8,"kind":"track","trackIndex":16,"start":false,"star":false},{"row":5,"col":8,"kind":"track","trackIndex":17,"start":false,"star":false},{"row":6,"col":9,"kind":"track","trackIndex":18,"start":false,"star":false},{"row":6,"col":10,"kind":"track","trackIndex":19,"start":false,"star":false},{"row":6,"col":11,"kind":"track","trackIndex":20,"start":false,"star":false},{"row":6,"col":12,"kind":"track","trackIndex":21,"start":false,"star":true},{"row":6,"col":13,"kind":"track","trackIndex":22,"start":false,"star":false},{"row":6,"col":14,"kind":"track","trackIndex":23,"start":false,"star":false},{"row":7,"col":14,"kind":"track","trackIndex":24,"start":false,"star":false},{"row":8,"col":14,"kind":"track","trackIndex":25,"start":false,"star":false},{"row":8,"col":13,"kind":"track","trackIndex":26,"color":"yellow","start":true,"star":false},{"row":8,"col":12,"kind":"track","trackIndex":27,"start":false,"star":false},{"row":8,"col":11,"kind":"track","trackIndex":28,"start":false,"star":false},{"row":8,"col":10,"kind":"track","trackIndex":29,"start":false,"star":false},{"row":8,"col":9,"kind":"track","trackIndex":30,"start":false,"star":false},{"row":9,"col":8,"kind":"track","trackIndex":31,"start":false,"star":false},{"row":10,"col":8,"kind":"track","trackIndex":32,"start":false,"star":false},{"row":11,"col":8,"kind":"track","trackIndex":33,"start":false,"star":false},{"row":12,"col":8,"kind":"track","trackIndex":34,"start":false,"star":true},{"row":13,"col":8,"kind":"track","trackIndex":35,"start":false,"star":false},{"row":14,"col":8,"kind":"track","trackIndex":36,"start":false,"star":false},{"row":14,"col":7,"kind":"track","trackIndex":37,"start":false,"star":false},{"row":14,"col":6,"kind":"track","trackIndex":38,"start":false,"star":false},{"row":13,"col":6,"kind":"track","trackIndex":39,"color":"blue","start":true,"star":false},{"row":12,"col":6,"kind":"track","trackIndex":40,"start":false,"star":false},{"row":11,"col":6,"kind":"track","trackIndex":41,"start":false,"star":false},{"row":10,"col":6,"kind":"track","trackIndex":42,"start":false,"star":false},{"row":9,"col":6,"kind":"track","trackIndex":43,"start":false,"star":false},{"row":8,"col":5,"kind":"track","trackIndex":44,"start":false,"star":false},{"row":8,"col":4,"kind":"track","trackIndex":45,"start":false,"star":false},{"row":8,"col":3,"kind":"track","trackIndex":46,"start":false,"star":false},{"row":8,"col":2,"kind":"track","trackIndex":47,"start":false,"star":true},{"row":8,"col":1,"kind":"track","trackIndex":48,"start":false,"star":false},{"row":8,"col":0,"kind":"track","trackIndex":49,"start":false,"star":false},{"row":7,"col":0,"kind":"track","trackIndex":50,"start":false,"star":false},{"row":6,"col":0,"kind":"track","trackIndex":51,"start":false,"star":false}],"yards":[{"color":"red","row":1,"col":1,"rows":4,"cols":4},{"color":"green","row":1,"col":10,"rows":4,"cols":4},{"color":"yellow","row":10,"col":10,"rows":4,"cols":4},{"color":"blue","row":10,"col":1,"rows":4,"cols":4}],"hub":{"row":6,"col":6,"rows":3,"cols":3},"startIndex":{"red":0,"green":13,"yellow":26,"blue":39,"purple":52,"orange":65},"trackLength":52,"lastTrack":50,"doneProgress":56},"6":{"seats":6,"rows":1000,"cols":1000,"cells":[],"yards":[],"hub":null,"radial":{"size":1000,"outerRadius":485,"hubRadius":132,"cells":[{"x":544,"y":156.4,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":0,"color":"red","start":true,"star":false},{"x":544,"y":207.36,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":1,"start":false,"star":false},{"x":544,"y":258.31,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":2,"start":false,"star":false},{"x":544,"y":309.26,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":3,"start":false,"star":false},{"x":544,"y":360.21,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":4,"start":false,"star":false},{"x":599.06,"y":392,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":5,"start":false,"star":false},{"x":643.19,"y":366.52,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":6,"start":false,"star":false},{"x":687.31,"y":341.05,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":7,"start":false,"star":false},{"x":731.44,"y":315.57,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":8,"start":false,"star":true},{"x":775.56,"y":290.1,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":9,"start":false,"star":false},{"x":819.69,"y":264.62,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":10,"start":false,"star":false},{"x":841.69,"y":302.73,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":11,"start":false,"star":false},{"x":863.69,"y":340.83,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":12,"start":false,"star":false},{"x":819.56,"y":366.31,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":13,"color":"green","start":true,"star":false},{"x":775.44,"y":391.78,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":14,"start":false,"star":false},{"x":731.31,"y":417.26,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":15,"start":false,"star":false},{"x":687.19,"y":442.73,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":16,"start":false,"star":false},{"x":643.06,"y":468.21,"angle":60,"w":44,"h":50.95,"kind":"track","trackIndex":17,"start":false,"star":false},{"x":643.06,"y":531.79,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":18,"start":false,"star":false},{"x":687.19,"y":557.27,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":19,"start":false,"star":false},{"x":731.31,"y":582.74,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":20,"start":false,"star":false},{"x":775.44,"y":608.22,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":21,"start":false,"star":true},{"x":819.56,"y":633.69,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":22,"start":false,"star":false},{"x":863.69,"y":659.17,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":23,"start":false,"star":false},{"x":841.69,"y":697.27,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":24,"start":false,"star":false},{"x":819.69,"y":735.38,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":25,"start":false,"star":false},{"x":775.56,"y":709.9,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":26,"color":"yellow","start":true,"star":false},{"x":731.44,"y":684.43,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":27,"start":false,"star":false},{"x":687.31,"y":658.95,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":28,"start":false,"star":false},{"x":643.19,"y":633.48,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":29,"start":false,"star":false},{"x":599.06,"y":608,"angle":120,"w":44,"h":50.95,"kind":"track","trackIndex":30,"start":false,"star":false},{"x":544,"y":639.79,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":31,"start":false,"star":false},{"x":544,"y":690.74,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":32,"start":false,"star":false},{"x":544,"y":741.69,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":33,"start":false,"star":false},{"x":544,"y":792.64,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":34,"start":false,"star":true},{"x":544,"y":843.6,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":35,"start":false,"star":false},{"x":544,"y":894.55,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":36,"start":false,"star":false},{"x":500,"y":894.55,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":37,"start":false,"star":false},{"x":456,"y":894.55,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":38,"start":false,"star":false},{"x":456,"y":843.6,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":39,"color":"blue","start":true,"star":false},{"x":456,"y":792.64,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":40,"start":false,"star":false},{"x":456,"y":741.69,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":41,"start":false,"star":false},{"x":456,"y":690.74,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":42,"start":false,"star":false},{"x":456,"y":639.79,"angle":180,"w":44,"h":50.95,"kind":"track","trackIndex":43,"start":false,"star":false},{"x":400.94,"y":608,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":44,"start":false,"star":false},{"x":356.81,"y":633.48,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":45,"start":false,"star":false},{"x":312.69,"y":658.95,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":46,"start":false,"star":false},{"x":268.56,"y":684.43,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":47,"start":false,"star":true},{"x":224.44,"y":709.9,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":48,"start":false,"star":false},{"x":180.31,"y":735.38,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":49,"start":false,"star":false},{"x":158.31,"y":697.27,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":50,"start":false,"star":false},{"x":136.31,"y":659.17,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":51,"start":false,"star":false},{"x":180.44,"y":633.69,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":52,"color":"purple","start":true,"star":false},{"x":224.56,"y":608.22,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":53,"start":false,"star":false},{"x":268.69,"y":582.74,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":54,"start":false,"star":false},{"x":312.81,"y":557.27,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":55,"start":false,"star":false},{"x":356.94,"y":531.79,"angle":240,"w":44,"h":50.95,"kind":"track","trackIndex":56,"start":false,"star":false},{"x":356.94,"y":468.21,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":57,"start":false,"star":false},{"x":312.81,"y":442.73,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":58,"start":false,"star":false},{"x":268.69,"y":417.26,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":59,"start":false,"star":false},{"x":224.56,"y":391.78,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":60,"start":false,"star":true},{"x":180.44,"y":366.31,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":61,"start":false,"star":false},{"x":136.31,"y":340.83,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":62,"start":false,"star":false},{"x":158.31,"y":302.73,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":63,"start":false,"star":false},{"x":180.31,"y":264.62,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":64,"start":false,"star":false},{"x":224.44,"y":290.1,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":65,"color":"orange","start":true,"star":false},{"x":268.56,"y":315.57,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":66,"start":false,"star":false},{"x":312.69,"y":341.05,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":67,"start":false,"star":false},{"x":356.81,"y":366.52,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":68,"start":false,"star":false},{"x":400.94,"y":392,"angle":300,"w":44,"h":50.95,"kind":"track","trackIndex":69,"start":false,"star":false},{"x":456,"y":360.21,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":70,"start":false,"star":false},{"x":456,"y":309.26,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":71,"start":false,"star":false},{"x":456,"y":258.31,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":72,"start":false,"star":false},{"x":456,"y":207.36,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":73,"start":false,"star":true},{"x":456,"y":156.4,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":74,"start":false,"star":false},{"x":456,"y":105.45,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":75,"start":false,"star":false},{"x":500,"y":105.45,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":76,"start":false,"star":false},{"x":544,"y":105.45,"angle":0,"w":44,"h":50.95,"kind":"track","trackIndex":77,"start":false,"star":false},{"x":500,"y":156.4,"angle":0,"w":44,"h":50.95,"kind":"home","color":"red","homeStep":0},{"x":500,"y":207.36,"angle":0,"w":44,"h":50.95,"kind":"home","color":"red","homeStep":1},{"x":500,"y":258.31,"angle":0,"w":44,"h":50.95,"kind":"home","color":"red","homeStep":2},{"x":500,"y":309.26,"angle":0,"w":44,"h":50.95,"kind":"home","color":"red","homeStep":3},{"x":500,"y":360.21,"angle":0,"w":44,"h":50.95,"kind":"home","color":"red","homeStep":4},{"x":797.56,"y":328.2,"angle":60,"w":44,"h":50.95,"kind":"home","color":"green","homeStep":0},{"x":753.44,"y":353.68,"angle":60,"w":44,"h":50.95,"kind":"home","color":"green","homeStep":1},{"x":709.31,"y":379.15,"angle":60,"w":44,"h":50.95,"kind":"home","color":"green","homeStep":2},{"x":665.19,"y":404.63,"angle":60,"w":44,"h":50.95,"kind":"home","color":"green","homeStep":3},{"x":621.06,"y":430.1,"angle":60,"w":44,"h":50.95,"kind":"home","color":"green","homeStep":4},{"x":797.56,"y":671.8,"angle":120,"w":44,"h":50.95,"kind":"home","color":"yellow","homeStep":0},{"x":753.44,"y":646.32,"angle":120,"w":44,"h":50.95,"kind":"home","color":"yellow","homeStep":1},{"x":709.31,"y":620.85,"angle":120,"w":44,"h":50.95,"kind":"home","color":"yellow","homeStep":2},{"x":665.19,"y":595.37,"angle":120,"w":44,"h":50.95,"kind":"home","color":"yellow","homeStep":3},{"x":621.06,"y":569.9,"angle":120,"w":44,"h":50.95,"kind":"home","color":"yellow","homeStep":4},{"x":500,"y":843.6,"angle":180,"w":44,"h":50.95,"kind":"home","color":"blue","homeStep":0},{"x":500,"y":792.64,"angle":180,"w":44,"h":50.95,"kind":"home","color":"blue","homeStep":1},{"x":500,"y":741.69,"angle":180,"w":44,"h":50.95,"kind":"home","color":"blue","homeStep":2},{"x":500,"y":690.74,"angle":180,"w":44,"h":50.95,"kind":"home","color":"blue","homeStep":3},{"x":500,"y":639.79,"angle":180,"w":44,"h":50.95,"kind":"home","color":"blue","homeStep":4},{"x":202.44,"y":671.8,"angle":240,"w":44,"h":50.95,"kind":"home","color":"purple","homeStep":0},{"x":246.56,"y":646.32,"angle":240,"w":44,"h":50.95,"kind":"home","color":"purple","homeStep":1},{"x":290.69,"y":620.85,"angle":240,"w":44,"h":50.95,"kind":"home","color":"purple","homeStep":2},{"x":334.81,"y":595.37,"angle":240,"w":44,"h":50.95,"kind":"home","color":"purple","homeStep":3},{"x":378.94,"y":569.9,"angle":240,"w":44,"h":50.95,"kind":"home","color":"purple","homeStep":4},{"x":202.44,"y":328.2,"angle":300,"w":44,"h":50.95,"kind":"home","color":"orange","homeStep":0},{"x":246.56,"y":353.68,"angle":300,"w":44,"h":50.95,"kind":"home","color":"orange","homeStep":1},{"x":290.69,"y":379.15,"angle":300,"w":44,"h":50.95,"kind":"home","color":"orange","homeStep":2},{"x":334.81,"y":404.63,"angle":300,"w":44,"h":50.95,"kind":"home","color":"orange","homeStep":3},{"x":378.94,"y":430.1,"angle":300,"w":44,"h":50.95,"kind":"home","color":"orange","homeStep":4},{"x":500,"y":500,"angle":0,"w":44,"h":44,"kind":"center","done":true}],"yards":[{"color":"red","cx":658,"cy":226.34,"r":76,"spots":[{"x":631,"y":199.34},{"x":685,"y":199.34},{"x":631,"y":253.34},{"x":685,"y":253.34}]},{"color":"green","cx":816,"cy":500,"r":76,"spots":[{"x":789,"y":473},{"x":843,"y":473},{"x":789,"y":527},{"x":843,"y":527}]},{"color":"yellow","cx":658,"cy":773.66,"r":76,"spots":[{"x":631,"y":746.66},{"x":685,"y":746.66},{"x":631,"y":800.66},{"x":685,"y":800.66}]},{"color":"blue","cx":342,"cy":773.66,"r":76,"spots":[{"x":315,"y":746.66},{"x":369,"y":746.66},{"x":315,"y":800.66},{"x":369,"y":800.66}]},{"color":"purple","cx":184,"cy":500,"r":76,"spots":[{"x":157,"y":473},{"x":211,"y":473},{"x":157,"y":527},{"x":211,"y":527}]},{"color":"orange","cx":342,"cy":226.34,"r":76,"spots":[{"x":315,"y":199.34},{"x":369,"y":199.34},{"x":315,"y":253.34},{"x":369,"y":253.34}]}]},"startIndex":{"red":0,"green":13,"yellow":26,"blue":39,"purple":52,"orange":65},"trackLength":78,"lastTrack":76,"doneProgress":82}}</script>
   <script>
 (function () {
   var post = function () {
@@ -2866,13 +3110,195 @@ body.gui-high .ttt-cell.legal:hover {
     return steps;
   }
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var SEAT_COLORS = ['red', 'green', 'yellow', 'blue', 'purple', 'orange'];
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    return el;
+  }
+
+  function hexPoints(cx, cy, r) {
+    var pts = [];
+    for (var i = 0; i < 6; i++) {
+      var rad = (i * 60 * Math.PI) / 180;
+      pts.push((cx + r * Math.cos(rad)).toFixed(2) + ',' + (cy + r * Math.sin(rad)).toFixed(2));
+    }
+    return pts.join(' ');
+  }
+
+  function buildRadialBoard(board, radial) {
+    var cx = radial.size / 2;
+    var cy = radial.size / 2;
+    board.classList.add('ludo-board-six', 'ludo-board-radial');
+    board.style.gridTemplateColumns = '';
+    board.style.gridTemplateRows = '';
+    board.style.aspectRatio = '1 / 1';
+
+    var svg = svgEl('svg', {
+      class: 'ludo-radial-svg',
+      viewBox: '0 0 ' + radial.size + ' ' + radial.size,
+      'aria-hidden': 'true',
+    });
+
+    /* Outer flat-top hexagon frame. */
+    svg.appendChild(
+      svgEl('polygon', {
+        class: 'ludo-rhex-outer',
+        points: hexPoints(cx, cy, radial.outerRadius),
+      })
+    );
+
+    /* Radial arm cells (track + home). */
+    var cellsGroup = svgEl('g', { class: 'ludo-rcells' });
+    radial.cells.forEach(function (cell) {
+      if (cell.kind === 'center') {
+        return;
+      }
+      var cls = 'ludo-rcell ' + cell.kind;
+      if (cell.color) {
+        cls += ' ' + cell.color;
+      }
+      if (cell.start) {
+        cls += ' start';
+      }
+      if (cell.star) {
+        cls += ' star';
+      }
+      var g = svgEl('g', {
+        transform: 'translate(' + cell.x + ',' + cell.y + ') rotate(' + cell.angle + ')',
+      });
+      g.appendChild(
+        svgEl('rect', {
+          class: cls,
+          x: (-cell.w / 2).toFixed(2),
+          y: (-cell.h / 2).toFixed(2),
+          width: cell.w.toFixed(2),
+          height: cell.h.toFixed(2),
+        })
+      );
+      if (cell.star) {
+        var star = svgEl('text', {
+          class: 'ludo-rglyph star',
+          x: 0,
+          y: 0,
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+        });
+        star.textContent = '★';
+        g.appendChild(star);
+      } else if (cell.start) {
+        var arrow = svgEl('text', {
+          class: 'ludo-rglyph arrow',
+          x: 0,
+          y: 0,
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+        });
+        arrow.textContent = '↓';
+        g.appendChild(arrow);
+      }
+      cellsGroup.appendChild(g);
+    });
+    svg.appendChild(cellsGroup);
+
+    /* Six circular yards with four circular nest pads each. */
+    var yardsGroup = svgEl('g', { class: 'ludo-ryards' });
+    radial.yards.forEach(function (yard) {
+      yardsGroup.appendChild(
+        svgEl('circle', {
+          class: 'ludo-ryard ' + yard.color,
+          cx: yard.cx,
+          cy: yard.cy,
+          r: yard.r,
+        })
+      );
+      yard.spots.forEach(function (spot) {
+        yardsGroup.appendChild(
+          svgEl('circle', {
+            class: 'ludo-rpad',
+            cx: spot.x,
+            cy: spot.y,
+            r: 18,
+          })
+        );
+      });
+    });
+    svg.appendChild(yardsGroup);
+
+    /* Center home hexagon divided into 6 colored wedges (one per arm). */
+    var hubGroup = svgEl('g', { class: 'ludo-rhub' });
+    for (var s = 0; s < 6; s++) {
+      var a1 = ((-120 + s * 60) * Math.PI) / 180;
+      var a2 = ((-60 + s * 60) * Math.PI) / 180;
+      var x1 = (cx + radial.hubRadius * Math.cos(a1)).toFixed(2);
+      var y1 = (cy + radial.hubRadius * Math.sin(a1)).toFixed(2);
+      var x2 = (cx + radial.hubRadius * Math.cos(a2)).toFixed(2);
+      var y2 = (cy + radial.hubRadius * Math.sin(a2)).toFixed(2);
+      hubGroup.appendChild(
+        svgEl('polygon', {
+          class: 'ludo-rwedge ' + SEAT_COLORS[s],
+          points: cx + ',' + cy + ' ' + x1 + ',' + y1 + ' ' + x2 + ',' + y2,
+        })
+      );
+    }
+    hubGroup.appendChild(
+      svgEl('polygon', {
+        class: 'ludo-rhub-outline',
+        points: hexPoints(cx, cy, radial.hubRadius),
+      })
+    );
+    hubGroup.appendChild(
+      svgEl('circle', {
+        class: 'ludo-rhub-ring',
+        cx: cx,
+        cy: cy,
+        r: 58,
+      })
+    );
+    hubGroup.appendChild(
+      svgEl('circle', {
+        class: 'ludo-rhub-core',
+        cx: cx,
+        cy: cy,
+        r: 44,
+      })
+    );
+    var emblem = svgEl('text', {
+      class: 'ludo-rhub-emblem',
+      x: cx,
+      y: cy + 2,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+    });
+    emblem.textContent = '★';
+    hubGroup.appendChild(emblem);
+    svg.appendChild(hubGroup);
+
+    board.appendChild(svg);
+
+    var tokenLayer = document.createElement('div');
+    tokenLayer.className = 'ludo-radial-tokens';
+    board.appendChild(tokenLayer);
+  }
+
   function ensureBoard() {
     var board = document.getElementById('ludoBoard');
     if (!board || built) {
       return board;
     }
     var meta = layout();
-    board.classList.toggle('ludo-board-six', activeSeats === 6);
+    if (meta.radial) {
+      buildRadialBoard(board, meta.radial);
+      built = true;
+      return board;
+    }
+    board.classList.remove('ludo-board-six', 'ludo-board-radial');
     /* minmax(0, 1fr) keeps tracks from growing past the board width on narrow sidebars. */
     board.style.gridTemplateColumns = 'repeat(' + meta.cols + ', minmax(0, 1fr))';
     board.style.gridTemplateRows = 'repeat(' + meta.rows + ', minmax(0, 1fr))';
@@ -3019,7 +3445,49 @@ body.gui-high .ttt-cell.legal:hover {
     };
   }
 
+  function radialCoords(radial, token) {
+    if (token.zone === 'yard') {
+      for (var i = 0; i < radial.yards.length; i++) {
+        if (radial.yards[i].color === token.color) {
+          return radial.yards[i].spots[token.index] || null;
+        }
+      }
+      return null;
+    }
+    for (var j = 0; j < radial.cells.length; j++) {
+      var cell = radial.cells[j];
+      if (token.zone === 'done' && cell.done) {
+        return { x: cell.x, y: cell.y };
+      }
+      if (token.zone === 'track' && cell.kind === 'track' && cell.trackIndex === token.index) {
+        return { x: cell.x, y: cell.y };
+      }
+      if (
+        token.zone === 'home' &&
+        cell.kind === 'home' &&
+        cell.color === token.color &&
+        cell.homeStep === token.index
+      ) {
+        return { x: cell.x, y: cell.y };
+      }
+    }
+    return null;
+  }
+
   function boardPoint(board, token) {
+    var meta = layout();
+    if (meta.radial) {
+      var pt = radialCoords(meta.radial, token);
+      if (!pt) {
+        return null;
+      }
+      return {
+        x: (pt.x / meta.radial.size) * board.clientWidth,
+        y: (pt.y / meta.radial.size) * board.clientHeight,
+        row: null,
+        col: null,
+      };
+    }
     if (token.zone === 'yard') {
       var spot = yardSpots()[token.index];
       var nest = yardNest(token.color);
@@ -3140,9 +3608,16 @@ body.gui-high .ttt-cell.legal:hover {
     el.type = 'button';
     el.className = 'ludo-token moving ' + token.color;
     el.disabled = true;
-    var size = cellSize(board);
-    el.style.width = size.w * 0.58 + 'px';
-    el.style.height = size.h * 0.58 + 'px';
+    var meta = layout();
+    if (meta.radial) {
+      var px = board.clientWidth * 0.036;
+      el.style.width = px + 'px';
+      el.style.height = px + 'px';
+    } else {
+      var size = cellSize(board);
+      el.style.width = size.w * 0.58 + 'px';
+      el.style.height = size.h * 0.58 + 'px';
+    }
     el.style.left = points[0].x + 'px';
     el.style.top = points[0].y + 'px';
     el.style.transform = 'translate(-50%, -50%)';
@@ -3201,6 +3676,44 @@ body.gui-high .ttt-cell.legal:hover {
     board.querySelectorAll('.ludo-token:not(.moving)').forEach(function (token) {
       token.remove();
     });
+    var meta = layout();
+    if (meta.radial) {
+      var layer = board.querySelector('.ludo-radial-tokens');
+      if (!layer) {
+        return;
+      }
+      var seen = {};
+      (game.tokens || []).forEach(function (token) {
+        if (animating[token.id] || skipIds[token.id]) {
+          return;
+        }
+        var pt = radialCoords(meta.radial, token);
+        if (!pt) {
+          return;
+        }
+        var key = token.zone + ':' + token.color + ':' + token.index;
+        var count = seen[key] || 0;
+        seen[key] = count + 1;
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ludo-token radial-token ' + token.color;
+        el.dataset.tokenId = token.id;
+        el.style.left = (pt.x / meta.radial.size) * 100 + '%';
+        el.style.top = (pt.y / meta.radial.size) * 100 + '%';
+        el.style.transform =
+          'translate(calc(-50% + ' + count * 4 + 'px), calc(-50% + ' + count * 3 + 'px))';
+        if (legal[token.id]) {
+          el.classList.add('legal');
+          el.addEventListener('click', function () {
+            post({ type: 'action', action: { type: 'move', tokenId: token.id } });
+          });
+        } else {
+          el.disabled = true;
+        }
+        layer.appendChild(el);
+      });
+      return;
+    }
     (game.tokens || []).forEach(function (token) {
       if (animating[token.id] || skipIds[token.id]) {
         return;

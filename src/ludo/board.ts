@@ -66,7 +66,40 @@ export interface YardNest extends BoardRect {
   color: LudoColor;
 }
 
-/** Board geometry only; the renderer draws this as a grid of `rows` × `cols`. */
+export interface RadialCell {
+  x: number;
+  y: number;
+  /** Clockwise rotation in degrees for the cell rectangle (matches the arm's angle). */
+  angle: number;
+  w: number;
+  h: number;
+  kind: 'track' | 'home' | 'center';
+  trackIndex?: number;
+  color?: LudoColor;
+  homeStep?: number;
+  star?: boolean;
+  start?: boolean;
+  done?: boolean;
+}
+
+export interface RadialYard {
+  color: LudoColor;
+  cx: number;
+  cy: number;
+  r: number;
+  spots: Array<{ x: number; y: number }>;
+}
+
+/** True 60° radial geometry for the 6-player hexagon board (normalized 0..size). */
+export interface RadialBoard {
+  size: number;
+  outerRadius: number;
+  hubRadius: number;
+  cells: RadialCell[];
+  yards: RadialYard[];
+}
+
+/** Board geometry; the 4-seat cross uses a CSS grid and the 6-seat hexagon uses radial geometry. */
 export interface BoardLayout {
   seats: LudoSeats;
   rows: number;
@@ -75,6 +108,8 @@ export interface BoardLayout {
   yards: YardNest[];
   /** Decorative centre overlay. Only the classic cross uses one. */
   hub: BoardRect | null;
+  /** Present on the 6-seat radial hexagon board. */
+  radial?: RadialBoard;
 }
 
 /** Layout constants plus geometry, as sent to the webview. */
@@ -165,133 +200,135 @@ function crossLayout(): BoardLayout {
   return { seats: 4, rows: 15, cols: 15, cells, yards, hub: { row: 6, col: 6, rows: 3, cols: 3 } };
 }
 
-/* ---------- 6 seats: hexagon ---------- */
+/* ---------- 6 seats: radial hexagon ---------- */
 
 /*
- * Flat-top hexagon with six sides of SIDE squares. The six corners are the start
- * squares (red top-left, then clockwise). Coordinates are offset by PAD so the
- * yards outside the corners fit on the grid.
+ * Flat-top regular hexagon with six radial 3×6 arms spaced 60° apart,
+ * six circular yards tucked in the wedges between arms, and a central
+ * six-wedge home hexagon. Normalized to a 1000×1000 coordinate space.
  */
-const PAD = 4;
-const HEX_CORNERS: ReadonlyArray<Square> = [
-  [0, 4], [0, 17], [9, 21], [18, 17], [18, 4], [9, 0],
-].map(([row, col]) => [row + PAD, col + PAD] as const);
+const RADIAL_SIZE = 1000;
+const RADIAL_CENTER = RADIAL_SIZE / 2;
+const HEX_OUTER_R = 485;
+const HEX_HUB_R = 132;
+const HEX_YARD_DIST = 316;
+const HEX_YARD_R = 76;
+const HEX_SPOT_OFFSET = 27;
 
-/** Yard nests sit just outside each start corner, touching it. */
-const HEX_YARDS: ReadonlyArray<{ color: LudoColor; row: number; col: number }> = [
-  { color: 'red', row: 0, col: 5 },
-  { color: 'green', row: 0, col: 21 },
-  { color: 'yellow', row: 11, col: 26 },
-  { color: 'blue', row: 23, col: 21 },
-  { color: 'purple', row: 23, col: 5 },
-  { color: 'orange', row: 11, col: 0 },
-];
-
-/** Centre square every token finishes on (the middle of the hexagon). */
-const HEX_DONE: Square = [13, 14];
-
-/**
- * Squares from `from` (inclusive) toward `to` (exclusive), SIDE of them, moving
- * one orthogonal step at a time and keeping close to the straight line.
- */
-function sideSquares(from: Square, to: Square): Square[] {
-  const dr = to[0] - from[0];
-  const dc = to[1] - from[1];
-  const stepR = Math.sign(dr);
-  const stepC = Math.sign(dc);
-  let remRows = Math.abs(dr);
-  let remCols = Math.abs(dc);
-  let rowsDone = 0;
-  let row = from[0];
-  let col = from[1];
-  const out: Square[] = [];
-  for (let t = 0; t < SIDE; t++) {
-    out.push([row, col]);
-    const ideal = (Math.abs(dr) * (t + 1)) / SIDE;
-    const moveRow = remRows > 0 && (remCols === 0 || ideal - rowsDone >= 0.5);
-    if (moveRow) {
-      row += stepR;
-      remRows--;
-      rowsDone++;
-    } else if (remCols > 0) {
-      col += stepC;
-      remCols--;
-    }
-  }
-  return out;
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 function hexLayout(): BoardLayout {
-  const ring: Square[] = [];
-  HEX_CORNERS.forEach((corner, side) => {
-    ring.push(...sideSquares(corner, HEX_CORNERS[(side + 1) % HEX_CORNERS.length]));
-  });
-  const key = ([row, col]: Square) => `${row},${col}`;
-  const ringKeys = new Set(ring.map(key));
+  const cos30 = Math.cos(Math.PI / 6);
+  const aHub = HEX_HUB_R * cos30;
+  const aOuter = HEX_OUTER_R * cos30;
+  const cellW = HEX_HUB_R / 3;
+  const cellH = (aOuter - aHub) / 6;
 
-  // Interior squares sit strictly between the leftmost and rightmost ring square of their row.
-  const rowSpan = new Map<number, [number, number]>();
-  for (const [row, col] of ring) {
-    const span = rowSpan.get(row);
-    if (span) {
-      span[0] = Math.min(span[0], col);
-      span[1] = Math.max(span[1], col);
-    } else {
-      rowSpan.set(row, [col, col]);
-    }
-  }
-  const inside = (square: Square): boolean => {
-    const span = rowSpan.get(square[0]);
-    return span !== undefined && square[1] > span[0] && square[1] < span[1] && !ringKeys.has(key(square));
+  /** Center of cell (u ∈ {-1,0,1}, v ∈ {0..5}) on arm `armIndex` (0 = top, clockwise). */
+  const armCell = (armIndex: number, u: number, v: number) => {
+    const deg = -90 + armIndex * 60;
+    const rad = (deg * Math.PI) / 180;
+    const ux = Math.cos(rad);
+    const uy = Math.sin(rad);
+    const rx = -uy;
+    const ry = ux;
+    const dist = aHub + (v + 0.5) * cellH;
+    return {
+      x: round2(RADIAL_CENTER + dist * ux + u * cellW * rx),
+      y: round2(RADIAL_CENTER + dist * uy + u * cellW * ry),
+      angle: deg + 90,
+      w: round2(cellW),
+      h: round2(cellH),
+    };
   };
 
-  const taken = new Set<string>([key(HEX_DONE)]);
-  const cells: BoardCell[] = [];
-  const hexCenter = [HEX_DONE[0], HEX_DONE[1] + 0.5] as const;
+  const cells: RadialCell[] = [];
 
-  // Home lane for each seat: five squares inward from the last track square before its start.
+  // 13 track squares per seat: 5 inward on seat's right column (start at v=4),
+  // then 6 outward on next arm's left column (star at v=3, offset 8),
+  // then tip (u=0, v=5) and outer-right corner (u=+1, v=5) of the next arm.
+  for (let seat = 0; seat < 6; seat++) {
+    const nextArm = (seat + 1) % 6;
+    const steps: ReadonlyArray<readonly [number, number, number]> = [
+      [seat, 1, 4], [seat, 1, 3], [seat, 1, 2], [seat, 1, 1], [seat, 1, 0],
+      [nextArm, -1, 0], [nextArm, -1, 1], [nextArm, -1, 2], [nextArm, -1, 3], [nextArm, -1, 4], [nextArm, -1, 5],
+      [nextArm, 0, 5], [nextArm, 1, 5],
+    ];
+    steps.forEach(([arm, u, v], offset) => {
+      const trackIndex = seat * SIDE + offset;
+      const pos = armCell(arm, u, v);
+      cells.push({
+        ...pos,
+        kind: 'track',
+        trackIndex,
+        color: offset === 0 ? LUDO_COLORS[seat] : undefined,
+        start: offset === 0,
+        star: offset === STAR_OFFSET,
+      });
+    });
+  }
+
+  // Five home squares per seat along the middle column of its arm, outer (v=4) to inner (v=0).
   LUDO_COLORS.forEach((color, seat) => {
-    let current: Square = ring[(SIDE * seat - 2 + ring.length) % ring.length];
-    const lane: Square[] = [];
     for (let step = 0; step < HOME_LENGTH; step++) {
-      const options: Square[] = [];
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          const next: Square = [current[0] + dr, current[1] + dc];
-          if (dr === 0 && dc === 0) continue;
-          if (!inside(next) || taken.has(key(next))) continue;
-          options.push(next);
-        }
-      }
-      if (options.length === 0) {
-        throw new Error(`Ludo hexagon has no room for the ${color} home lane`);
-      }
-      const orthogonal = (square: Square) =>
-        Math.abs(square[0] - current[0]) + Math.abs(square[1] - current[1]) === 1 ? 0 : 1;
-      const distance = (square: Square) => Math.hypot(square[0] - hexCenter[0], square[1] - hexCenter[1]);
-      options.sort((a, b) => orthogonal(a) - orthogonal(b) || distance(a) - distance(b));
-      current = options[0];
-      taken.add(key(current));
-      lane.push(current);
+      const pos = armCell(seat, 0, 4 - step);
+      cells.push({
+        ...pos,
+        kind: 'home',
+        color,
+        homeStep: step,
+      });
     }
-    cells.push(...homeCells(color, lane));
   });
 
-  ring.forEach((square, trackIndex) => cells.push(trackCell(square, trackIndex, 6)));
-  cells.push({ row: HEX_DONE[0], col: HEX_DONE[1], kind: 'center', done: true });
-
-  const yards: YardNest[] = HEX_YARDS.map(({ color, row, col }) => {
-    for (let dr = 0; dr < 4; dr++) {
-      for (let dc = 0; dc < 4; dc++) {
-        cells.push({ row: row + dr, col: col + dc, kind: 'yard', color, nest: true });
-      }
-    }
-    return { color, row, col, rows: 4, cols: 4 };
+  // Finish square at the centre of the hexagon.
+  cells.push({
+    x: RADIAL_CENTER,
+    y: RADIAL_CENTER,
+    angle: 0,
+    w: round2(cellW),
+    h: round2(cellW),
+    kind: 'center',
+    done: true,
   });
 
-  const rows = Math.max(...cells.map((cell) => cell.row)) + 1;
-  const cols = Math.max(...cells.map((cell) => cell.col)) + 1;
-  return { seats: 6, rows, cols, cells, yards, hub: null };
+  // Six circular yards tucked between arm `seat` and arm `seat + 1`.
+  const yards: RadialYard[] = LUDO_COLORS.map((color, seat) => {
+    const deg = -90 + seat * 60 + 30;
+    const rad = (deg * Math.PI) / 180;
+    const cx = round2(RADIAL_CENTER + HEX_YARD_DIST * Math.cos(rad));
+    const cy = round2(RADIAL_CENTER + HEX_YARD_DIST * Math.sin(rad));
+    return {
+      color,
+      cx,
+      cy,
+      r: HEX_YARD_R,
+      spots: [
+        { x: round2(cx - HEX_SPOT_OFFSET), y: round2(cy - HEX_SPOT_OFFSET) },
+        { x: round2(cx + HEX_SPOT_OFFSET), y: round2(cy - HEX_SPOT_OFFSET) },
+        { x: round2(cx - HEX_SPOT_OFFSET), y: round2(cy + HEX_SPOT_OFFSET) },
+        { x: round2(cx + HEX_SPOT_OFFSET), y: round2(cy + HEX_SPOT_OFFSET) },
+      ],
+    };
+  });
+
+  return {
+    seats: 6,
+    rows: RADIAL_SIZE,
+    cols: RADIAL_SIZE,
+    cells: [],
+    yards: [],
+    hub: null,
+    radial: {
+      size: RADIAL_SIZE,
+      outerRadius: HEX_OUTER_R,
+      hubRadius: HEX_HUB_R,
+      cells,
+      yards,
+    },
+  };
 }
 
 /* ---------- public API ---------- */

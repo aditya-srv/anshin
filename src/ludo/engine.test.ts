@@ -61,42 +61,45 @@ describe('ludo board', () => {
 
 describe('ludo six-seat hexagon board', () => {
   const layout = boardLayout(6);
-  const track = layout.cells.filter((cell) => cell.kind === 'track');
-  const key = (row: number, col: number) => `${row},${col}`;
+  const radial = layout.radial!;
+  const track = radial.cells.filter((cell) => cell.kind === 'track');
+  const key = (x: number, y: number) => `${x},${y}`;
 
-  it('has a closed 78-square track with 6 starts and 12 safe squares', () => {
+  it('has a closed 78-square radial track with 6 starts and 12 safe squares', () => {
+    assert.ok(radial, 'radial geometry present');
     assert.strictEqual(trackLengthFor(6), 78);
     assert.strictEqual(lastTrackFor(6), 76);
     assert.strictEqual(doneProgressFor(6), 82);
     assert.strictEqual(track.length, 78);
-    assert.strictEqual(new Set(track.map((cell) => key(cell.row, cell.col))).size, 78);
+    assert.strictEqual(new Set(track.map((cell) => key(cell.x, cell.y))).size, 78);
     assert.strictEqual(track.filter((cell) => cell.start).length, 6);
     assert.strictEqual(track.filter((cell) => cell.star || cell.start).length, 12);
     const byIndex = new Map(track.map((cell) => [cell.trackIndex, cell]));
     for (let index = 0; index < 78; index++) {
       const here = byIndex.get(index)!;
       const next = byIndex.get((index + 1) % 78)!;
-      assert.strictEqual(Math.abs(here.row - next.row) + Math.abs(here.col - next.col), 1, `step ${index}`);
+      const dist = Math.hypot(here.x - next.x, here.y - next.y);
+      assert.ok(dist > 20 && dist < 80, `step ${index} distance ${dist}`);
     }
   });
 
   it('gives every seat a five-square home lane and a single finish square', () => {
     for (const color of LUDO_COLORS) {
-      const lane = layout.cells.filter((cell) => cell.kind === 'home' && cell.color === color);
+      const lane = radial.cells.filter((cell) => cell.kind === 'home' && cell.color === color);
       assert.strictEqual(lane.length, 5, color);
     }
-    const finish = layout.cells.filter((cell) => cell.done);
+    const finish = radial.cells.filter((cell) => cell.done);
     assert.strictEqual(finish.length, 1);
-    const occupied = new Set(layout.cells.map((cell) => key(cell.row, cell.col)));
-    assert.strictEqual(occupied.size, layout.cells.length, 'no two cells share a square');
+    const occupied = new Set(radial.cells.map((cell) => key(cell.x, cell.y)));
+    assert.strictEqual(occupied.size, radial.cells.length, 'no two cells share a center');
   });
 
-  it('places six yards of four nest squares just outside the board', () => {
-    assert.strictEqual(layout.yards.length, 6);
-    for (const yard of layout.yards) {
-      assert.strictEqual(yard.rows * yard.cols, 16);
-      assert.ok(yard.row >= 0 && yard.col >= 0 && yard.row + yard.rows <= layout.rows);
-      assert.ok(yard.col + yard.cols <= layout.cols);
+  it('places six circular yards of four spots between the arms', () => {
+    assert.strictEqual(radial.yards.length, 6);
+    for (const yard of radial.yards) {
+      assert.strictEqual(yard.spots.length, 4);
+      assert.ok(yard.cx - yard.r >= 0 && yard.cx + yard.r <= radial.size);
+      assert.ok(yard.cy - yard.r >= 0 && yard.cy + yard.r <= radial.size);
     }
     assert.strictEqual(layout.hub, null);
   });
